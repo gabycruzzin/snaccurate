@@ -248,3 +248,10 @@ button.open-weight { display:block; width:100%; margin:0 0 10px; }
 .result-detail .confirm-delete { margin-top:4px; }
 .form-actions { display:flex; justify-content:flex-end; align-items:center; gap:16px; }
 @media (max-width:520px) { .macro-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .serving-row { grid-template-columns:1fr 76px auto; } .serving-row.counted { grid-template-columns:1fr auto; } }
+/* Your foods (from settings) */
+.your-foods-actions { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 12px; } .your-foods-actions button { flex:1 1 140px; }
+.your-foods-actions button.ghost { color:var(--ink); }
+input.your-foods-filter { width:100%; margin:0 0 4px; }
+.your-foods .result-kcal { text-decoration:underline; text-underline-offset:3px; }
+.your-foods-count { font-size:.82rem; margin-top:10px; }
+.form-actions .delete-food { margin-right:auto; }

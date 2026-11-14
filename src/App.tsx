@@ -11,6 +11,7 @@ import MacroChart from "./MacroChart";
 import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
 import WeightLog from "./WeightLog";
+import YourFoods from "./YourFoods";
 import { canNotify, onWeeklyReminderTap, setWeeklyReminder, weeklyReminderOn } from "./notify";
 import { amountText, MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
 import Setup, { type SetupStep } from "./Setup";
@@ -144,6 +145,8 @@ function Tracker({ session }: { session: Session }) {
   const closePassword = useCallback(() => setChangingPassword(false), []);
   const [showWeight, setShowWeight] = useState(false);
   const closeWeight = useCallback(() => setShowWeight(false), []);
+  const [showFoods, setShowFoods] = useState(false);
+  const closeFoods = useCallback(() => setShowFoods(false), []);
   const [showReport, setShowReport] = useState(false);
   const closeReport = useCallback(() => setShowReport(false), []);
   const [weeklyOn, setWeeklyOn] = useState(weeklyReminderOn);
@@ -379,6 +382,7 @@ function Tracker({ session }: { session: Session }) {
           canNotify={canNotify} weeklyOn={weeklyOn} onToggleWeekly={toggleWeekly}
           onOpenReport={() => { setShowSettings(false); openReport(); }}
           onOpenWeight={() => { setShowSettings(false); setShowWeight(true); }}
+          onOpenFoods={() => { setShowSettings(false); setShowFoods(true); }}
           onDeleteWeights={() => deleteAllWeights().catch((e) => { fail("delete your weight history")(e); throw e; })}
           onChangePassword={() => { setShowSettings(false); setChangingPassword(true); }}
           onSignOut={() => supabase!.auth.signOut()}
@@ -386,11 +390,13 @@ function Tracker({ session }: { session: Session }) {
           onClose={closeSettings} />
       )}
       {changingPassword && <PasswordSheet reason="change" onClose={closePassword} />}
+      {showFoods && <YourFoods onClose={closeFoods} />}
       {showWeight && <WeightLog unit={profile.weightUnit} today={today()} onClose={closeWeight} onError={fail} />}
       {showReport && <WeeklyReport today={today()} goals={goals} targetsOn={targetsOn} onClose={closeReport} />}
       {addingTo && (
         <AddSheet meal={addingTo} date={date} customServings={customServings} onCustomServing={changeCustomServing}
-          onAdd={add} onCopy={(list) => copyMeal(list, addingTo)} onClose={closeSheet} disabled={!ready} />
+          onAdd={add} onCopy={(list) => copyMeal(list, addingTo)} onClose={closeSheet}
+          onManageFoods={() => { closeSheet(); setShowFoods(true); }} disabled={!ready} />
       )}
     </main>
   );

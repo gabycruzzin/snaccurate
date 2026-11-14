@@ -11,13 +11,14 @@ type Props = {
   // Copies a whole earlier meal into this day; resolves once it's saved.
   onCopy: (entries: NewEntry[]) => Promise<void>;
   onClose: () => void;
+  onManageFoods: () => void;
   disabled?: boolean;
 };
 
 // A panel that slides up over the diary to search and add foods to one meal. It stays open so several foods
 // can be added in a row; "done", the backdrop or Escape closes it. Recent days' versions of the meal are listed first
 // so a repeat meal is one tap.
-export default function AddSheet({ meal, date, customServings, onCustomServing, onAdd, onCopy, onClose, disabled }: Props) {
+export default function AddSheet({ meal, date, customServings, onCustomServing, onAdd, onCopy, onClose, onManageFoods, disabled }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
@@ -38,7 +39,7 @@ export default function AddSheet({ meal, date, customServings, onCustomServing, 
           <button className="link" onClick={onClose}>done</button>
         </div>
         <PastMeals meal={meal} date={date} onCopy={onCopy} disabled={disabled} />
-        <FoodSearch meal={meal} customServings={customServings} onCustomServing={onCustomServing} onAdd={onAdd} disabled={disabled} />
+        <FoodSearch meal={meal} customServings={customServings} onCustomServing={onCustomServing} onAdd={onAdd} disabled={disabled} onManageFoods={onManageFoods} />
       </div>
     </div>
   );

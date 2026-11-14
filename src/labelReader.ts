@@ -15,3 +15,9 @@ export async function scanNutritionLabel(): Promise<LabelScan> {
     return { error: code === "cancelled" || code === "camera-denied" ? code : "unreadable" };
   }
 }
+
+// What to tell someone when a label scan didn't work (nothing when they closed it themselves).
+export const scanErrorText = (error: Exclude<LabelScan, { values: LabelValues }>["error"]) =>
+  error === "camera-denied"
+    ? "Xochiwell needs camera access to photograph a label. Turn it on in Settings → Xochiwell → Camera, or choose a photo from your library."
+    : error === "unreadable" ? "Couldn't read that photo. Try again, or enter the food yourself." : "";

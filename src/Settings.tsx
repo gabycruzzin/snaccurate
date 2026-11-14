@@ -15,6 +15,7 @@ type Props = {
   onToggleWeekly: (on: boolean) => void;
   onOpenReport: () => void;
   onOpenWeight: () => void;
+  onOpenFoods: () => void;
   onDeleteWeights: () => Promise<void>;
   onChangePassword: () => void;
   onSignOut: () => void;
@@ -58,6 +59,12 @@ export default function Settings(p: Props) {
             <div className="settings-links"><button className="link" onClick={() => p.onGuidedSetup("reasons")}>set goals</button></div>
           </>
         )}
+      </section>
+
+      <section className="settings-group">
+        <h3>your foods</h3>
+        <p className="note">Foods you've added yourself, to change or delete, or to add new ones.</p>
+        <button className="open-weight" onClick={p.onOpenFoods}>Open your foods</button>
       </section>
 
       <section className="settings-group">

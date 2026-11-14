@@ -4,7 +4,7 @@ import { lookupBarcode, matchesQuery, PER_OZ, searchFoods, type Food, type Macro
 import { deleteCustomFood, loadCustomFoods, loadRecentFoods, recentFromEntry, type NewEntry } from "./db";
 import FoodForm from "./FoodForm";
 import type { LabelValues } from "./labelParse";
-import { scanNutritionLabel } from "./labelReader";
+import { scanErrorText, scanNutritionLabel } from "./labelReader";
 
 // The barcode scanner uses the phone's camera, so it's offered in the iOS app only.
 const canScan = Capacitor.isNativePlatform();
@@ -67,12 +67,14 @@ type Props = {
   disabled?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
+  // Opens the page listing all your own foods; the link shows once you have any.
+  onManageFoods?: () => void;
 };
 
 // Search box with compact results: tap a food to see its serving size, pick servings and add it.
 // Used by the diary's add sheet and by setup's typical day.
 export default function FoodSearch({
-  customServings, onCustomServing, onAdd, meal: fixedMeal, disabled, placeholder = "Search foods, e.g. greek yogurt", autoFocus,
+  customServings, onCustomServing, onAdd, meal: fixedMeal, disabled, placeholder = "Search foods, e.g. greek yogurt", autoFocus, onManageFoods,
 }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Food[]>([]);
@@ -168,8 +170,7 @@ export default function FoodSearch({
     setStatus("");
     const scan = await scanNutritionLabel();
     if ("values" in scan) return setCreating({ scanned: scan.values });
-    if (scan.error === "camera-denied") setStatus("Xochiwell needs camera access to photograph a label. Turn it on in Settings → Xochiwell → Camera, or choose a photo from your library.");
-    else if (scan.error === "unreadable") setStatus("Couldn't read that photo. Try again, or enter the food yourself.");
+    setStatus(scanErrorText(scan.error));
   };
   const saved = (f: Food) => {
     const edited = creating?.editing;
@@ -332,6 +333,9 @@ export default function FoodSearch({
         {canScan && <><button type="button" className="link" onClick={scanLabel}>Scan the nutrition label</button> or{" "}</>}
         <button type="button" className="link" onClick={() => setCreating({})}>{canScan ? "enter it yourself" : "Add it yourself"}</button>
       </p>
+      {onManageFoods && customs.length > 0 && (
+        <p className="create-food"><button type="button" className="link" onClick={onManageFoods}>manage your foods</button></p>
+      )}
       </>)}
     </>
   );

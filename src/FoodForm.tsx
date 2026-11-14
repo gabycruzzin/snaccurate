@@ -9,6 +9,8 @@ type Props = {
   scanned?: LabelValues;
   // One of your foods to change, instead of adding a new one.
   editing?: Food;
+  // When editing, offers "delete this food" (asks first). Resolves once it's deleted; throws if it couldn't be.
+  onDelete?: () => Promise<void>;
   onSaved: (food: Food) => void;
   onCancel: () => void;
 };
@@ -30,7 +32,7 @@ function inOunces(v?: { servingLabel: string; servingAmount: number; servingUnit
 
 // Add a food that isn't in the database, with the numbers for one serving as the label prints them,
 // or change one you added before.
-export default function FoodForm({ name: initialName = "", scanned, editing, onSaved, onCancel }: Props) {
+export default function FoodForm({ name: initialName = "", scanned, editing, onDelete, onSaved, onCancel }: Props) {
   const start = editing?.custom ?? scanned;
   const oz = inOunces(editing?.custom);
   const [name, setName] = useState(editing?.custom?.name ?? initialName);
@@ -44,6 +46,15 @@ export default function FoodForm({ name: initialName = "", scanned, editing, onS
   const [fat, setFat] = useState(text(start?.fat));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const remove = async () => {
+    setSaving(true);
+    try { await onDelete!(); } catch {
+      setError("Couldn't delete this food. Check your connection and try again.");
+      setSaving(false);
+      setConfirmDelete(false);
+    }
+  };
 
   const readAnything = scanned && [scanned.kcal, scanned.protein, scanned.carbs, scanned.fat, scanned.servingAmount].some((v) => v != null);
   // After a scan, a field the photo didn't give a number for is highlighted until it's filled in.
@@ -117,10 +128,21 @@ export default function FoodForm({ name: initialName = "", scanned, editing, onS
         ))}
       </div>
       {error && <p className="note error" role="alert">{error}</p>}
+      {confirmDelete ? (
+        <div className="confirm-delete" role="alert">
+          <p>Delete {editing?.name} from your foods? It won't show up in search anymore. Anything you've already logged stays in your diary.</p>
+          <div className="form-actions">
+            <button type="button" className="link" onClick={() => setConfirmDelete(false)} disabled={saving}>keep it</button>
+            <button type="button" className="danger" onClick={remove} disabled={saving}>{saving ? "Deleting…" : "Delete food"}</button>
+          </div>
+        </div>
+      ) : (
       <div className="form-actions">
+        {editing && onDelete && <button type="button" className="link delete-food" onClick={() => setConfirmDelete(true)}>delete this food</button>}
         <button type="button" className="link" onClick={onCancel}>cancel</button>
         <button type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Save food"}</button>
       </div>
+      )}
     </form>
   );
 }
