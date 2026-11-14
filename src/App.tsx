@@ -12,6 +12,8 @@ import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
 import WeightLog from "./WeightLog";
 import YourFoods from "./YourFoods";
+
+const COLLAPSED_KEY = "xochiwell-collapsed-meals";
 import { canNotify, onWeeklyReminderTap, setWeeklyReminder, weeklyReminderOn } from "./notify";
 import { amountText, MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
 import Setup, { type SetupStep } from "./Setup";
@@ -168,6 +170,15 @@ function Tracker({ session }: { session: Session }) {
       .catch(fail("change the weekly reminder"));
   };
   const closeSheet = useCallback(() => setAddingTo(null), []);
+  // Meals folded down to one line in the diary, remembered on this device.
+  const [collapsed, setCollapsed] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]"); } catch { return []; }
+  });
+  const setFolded = (next: string[]) => {
+    setCollapsed(next);
+    try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next)); } catch { /* remembered for this visit only */ }
+  };
+  const toggleMeal = (m: string) => setFolded(collapsed.includes(m) ? collapsed.filter((x) => x !== m) : [...collapsed, m]);
   // Which way the day just changed, so its content slides in from that side.
   const [slide, setSlide] = useState<"prev" | "next" | null>(null);
   const changeDay = (day: string) => {
@@ -351,17 +362,37 @@ function Tracker({ session }: { session: Session }) {
       )}
 
       <section>
-        <h2>Diary</h2>
+        <div className="diary-head">
+          <h2>Diary</h2>
+          {entries.length > 0 && (() => {
+            const withFood = MEALS.filter((m) => entries.some((e) => e.meal === m));
+            const allFolded = withFood.every((m) => collapsed.includes(m));
+            return <button className="link" onClick={() => setFolded(allFolded ? [] : MEALS)}>{allFolded ? "expand all" : "collapse all"}</button>;
+          })()}
+        </div>
         {MEALS.map((m) => {
           const items = entries.filter((e) => e.meal === m);
-          const mealKcal = Math.round(sumMacros(items).kcal);
+          const mealTotal = sumMacros(items);
+          const folded = items.length > 0 && collapsed.includes(m);
+          const title = <>{m}{items.length > 0 && <span className="meal-kcal"> · {Math.round(mealTotal.kcal)} kcal</span>}</>;
           return (
-            <div key={m} className="meal-group">
+            <div key={m} className={`meal-group${folded ? " folded" : ""}`}>
               <div className="meal-head">
-                <h3 className={`meal meal-${m.toLowerCase()}`}>{m}{items.length > 0 && <span className="meal-kcal"> · {mealKcal} kcal</span>}</h3>
-                <button className="ghost add-btn" onClick={() => setAddingTo(m)} disabled={!ready} aria-label={`Add food to ${m}`}>+ add</button>
+                <h3 className={`meal meal-${m.toLowerCase()}`}>
+                  {items.length > 0 ? (
+                    <button className="meal-toggle" onClick={() => toggleMeal(m)} aria-expanded={!folded}>
+                      {title}<Chevron open={!folded} />
+                    </button>
+                  ) : title}
+                </h3>
+                <button className="ghost add-btn" onClick={() => { if (folded) toggleMeal(m); setAddingTo(m); }} disabled={!ready} aria-label={`Add food to ${m}`}>+ add</button>
               </div>
-              {items.length > 0 && (
+              {folded && (
+                <button className="meal-summary" onClick={() => toggleMeal(m)} aria-label={`Show the ${items.length} foods in ${m}`}>
+                  {items.length} {items.length === 1 ? "food" : "foods"} · <MacroText m={mealTotal} />
+                </button>
+              )}
+              {items.length > 0 && !folded && (
                 <ul className="list">
                   {items.map((e) => (
                     <li key={e.id}>
@@ -399,6 +430,14 @@ function Tracker({ session }: { session: Session }) {
           onManageFoods={() => { closeSheet(); setShowFoods(true); }} disabled={!ready} />
       )}
     </main>
+  );
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg className={`chevron${open ? " open" : ""}`} width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 4.5 6 7.5 9 4.5" />
+    </svg>
   );
 }
 

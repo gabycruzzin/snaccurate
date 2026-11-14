@@ -255,3 +255,11 @@ input.your-foods-filter { width:100%; margin:0 0 4px; }
 .your-foods .result-kcal { text-decoration:underline; text-underline-offset:3px; }
 .your-foods-count { font-size:.82rem; margin-top:10px; }
 .form-actions .delete-food { margin-right:auto; }
+/* Diary meals fold down to one line: tap the meal name to collapse or expand. */
+.diary-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; } .diary-head .link { font-size:.85rem; }
+button.meal-toggle, button.meal-toggle:hover:not(:disabled) { background:none; border:0; padding:6px 0; margin:-6px 0; min-height:0; color:inherit;
+  font:inherit; letter-spacing:inherit; text-transform:inherit; display:inline; white-space:normal; text-align:left; }
+.chevron { margin-left:6px; vertical-align:-1px; color:var(--mute); transition:transform .15s; transform:rotate(-90deg); } .chevron.open { transform:none; }
+button.meal-summary, button.meal-summary:hover:not(:disabled) { display:block; width:100%; background:none; border:0; padding:6px 0 8px 14px; min-height:0;
+  text-align:left; font-weight:400; text-transform:none; font-size:.82rem; color:var(--mute); white-space:normal; }
+@media (prefers-reduced-motion:reduce) { .chevron { transition:none; } }
