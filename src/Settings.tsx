@@ -62,9 +62,9 @@ export default function Settings(p: Props) {
       </section>
 
       <section className="settings-group">
-        <h3>your foods</h3>
-        <p className="note">Foods you've added yourself, to change or delete, or to add new ones.</p>
-        <button className="open-weight" onClick={p.onOpenFoods}>Open your foods</button>
+        <h3>your foods &amp; meals</h3>
+        <p className="note">Foods you've added yourself and meals you've saved, to change or delete, or to add new ones.</p>
+        <button className="open-weight" onClick={p.onOpenFoods}>Open your foods &amp; meals</button>
       </section>
 
       <section className="settings-group">

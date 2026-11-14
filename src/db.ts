@@ -64,6 +64,31 @@ export async function loadPastMeals(meal: string, beforeDay: string, limit = 5):
   return [...byDay].map(([day, entries]) => ({ day, entries }));
 }
 
+// A meal you saved to log again, e.g. "Usual breakfast". Its foods have no day or meal; they go to whichever meal you add it to.
+export type MealItem = Omit<NewEntry, "meal">;
+export type SavedMeal = { id: string; name: string; items: MealItem[] };
+
+// Your saved meals, A to Z. Empty (rather than an error) if the saved_meals table hasn't been created yet.
+export async function loadSavedMeals(): Promise<SavedMeal[]> {
+  const { data, error } = await db().from("saved_meals").select("id, name, items").order("name");
+  if (error) { console.warn("Couldn't load your meals", error.message); return []; }
+  return data;
+}
+
+export async function saveMeal(name: string, entries: NewEntry[]): Promise<SavedMeal> {
+  const items: MealItem[] = entries.map((e) => ({
+    name: e.name, grams: e.grams, unit: e.unit, servings: e.servings, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat,
+  }));
+  const { data, error } = await db().from("saved_meals").insert({ name: name.trim(), items }).select("id, name, items").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteSavedMeal(id: string) {
+  const { error } = await db().from("saved_meals").delete().eq("id", id);
+  if (error) throw error;
+}
+
 // Signs in from an email link that opened the app (xochiwell://auth…). Supabase puts either a one-time code in the
 // query (PKCE) or the session tokens in the #fragment, or an error if the link expired or was already used.
 // Resolves to "recovery" for a reset-password link, so the app can ask for the new password.

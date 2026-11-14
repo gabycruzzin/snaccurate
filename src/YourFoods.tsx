@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import type { Food } from "./api";
-import { deleteCustomFood, loadCustomFoods } from "./db";
+import { deleteCustomFood, deleteSavedMeal, loadCustomFoods, loadSavedMeals, type SavedMeal } from "./db";
 import FoodForm from "./FoodForm";
-import { MacroText } from "./FoodSearch";
+import { MacroText, sumMacros } from "./FoodSearch";
 import type { LabelValues } from "./labelParse";
 import { scanErrorText, scanNutritionLabel } from "./labelReader";
 import Sheet from "./Sheet";
@@ -21,7 +21,25 @@ export default function YourFoods({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState<Form | null>(null);
   const [status, setStatus] = useState("");
 
-  useEffect(() => { loadCustomFoods().then((f) => setFoods(f.sort(byName))); }, []);
+  const [meals, setMeals] = useState<SavedMeal[] | null>(null);
+  const [confirmMeal, setConfirmMeal] = useState<string | null>(null);
+  const [deletingMeal, setDeletingMeal] = useState(false);
+  useEffect(() => {
+    loadCustomFoods().then((f) => setFoods(f.sort(byName)));
+    loadSavedMeals().then(setMeals);
+  }, []);
+  const removeMeal = async (m: SavedMeal) => {
+    setDeletingMeal(true);
+    try {
+      await deleteSavedMeal(m.id);
+      setMeals((list) => (list ?? []).filter((x) => x.id !== m.id));
+      setStatus(`Deleted ${m.name}. Anything you've already logged stays in your diary.`);
+    } catch {
+      setStatus(`Couldn't delete ${m.name}. Check your connection and try again.`);
+    }
+    setConfirmMeal(null);
+    setDeletingMeal(false);
+  };
 
   const scan = async () => {
     setStatus("");
@@ -45,7 +63,7 @@ export default function YourFoods({ onClose }: { onClose: () => void }) {
   const shown = (foods ?? []).filter((f) => !q || f.name.toLowerCase().includes(q));
 
   return (
-    <Sheet title="your foods" onClose={onClose} className="your-foods">
+    <Sheet title="your foods &amp; meals" onClose={onClose} className="your-foods">
       {form ? (
         <FoodForm key={form.editing?.id ?? "new"} editing={form.editing} scanned={form.scanned}
           onDelete={form.editing ? remove(form.editing) : undefined} onSaved={saved} onCancel={() => setForm(null)} />
@@ -83,6 +101,36 @@ export default function YourFoods({ onClose }: { onClose: () => void }) {
           {shown.length === 0 && <p className="note">None of your foods match "{filter.trim()}".</p>}
           <p className="note your-foods-count">{foods.length} {foods.length === 1 ? "food" : "foods"}</p>
         </>)}
+        <h3 className="your-meals-head">your meals</h3>
+        {meals === null ? null : meals.length === 0 ? (
+          <p className="note">
+            Meals you save show up here. In the diary, open a meal like Breakfast and tap "save as a meal". Then it's one tap
+            to log it again from "+ Add".
+          </p>
+        ) : (
+          <ul className="results">
+            {meals.map((m) => (
+              <li key={m.id} className="your-meal">
+                <div className="result-name">
+                  <b>{m.name}</b>
+                  <small>{m.items.map((e) => e.name).join(", ")}</small>
+                  <small><MacroText m={sumMacros(m.items)} /></small>
+                </div>
+                {confirmMeal === m.id ? (
+                  <div className="confirm-delete">
+                    <p>Delete {m.name}? Anything you've already logged stays in your diary.</p>
+                    <div className="form-actions">
+                      <button type="button" className="link" onClick={() => setConfirmMeal(null)} disabled={deletingMeal}>keep it</button>
+                      <button type="button" className="danger" onClick={() => removeMeal(m)} disabled={deletingMeal}>{deletingMeal ? "Deleting…" : "Delete meal"}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="link" onClick={() => setConfirmMeal(m.id)} aria-label={`Delete ${m.name}`}>delete</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </>)}
     </Sheet>
   );

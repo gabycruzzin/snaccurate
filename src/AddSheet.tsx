@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadPastMeals, type NewEntry, type PastMeal } from "./db";
+import { loadPastMeals, loadSavedMeals, type NewEntry, type PastMeal, type SavedMeal } from "./db";
 import FoodSearch, { sumMacros } from "./FoodSearch";
 
 type Props = {
@@ -38,10 +38,50 @@ export default function AddSheet({ meal, date, customServings, onCustomServing, 
           <h2>add to {meal.toLowerCase()}</h2>
           <button className="link" onClick={onClose}>done</button>
         </div>
+        <SavedMeals meal={meal} onCopy={onCopy} disabled={disabled} />
         <PastMeals meal={meal} date={date} onCopy={onCopy} disabled={disabled} />
         <FoodSearch meal={meal} customServings={customServings} onCustomServing={onCustomServing} onAdd={onAdd} disabled={disabled} onManageFoods={onManageFoods} />
       </div>
     </div>
+  );
+}
+
+// Meals you saved from the diary ("save as a meal"), each added to this meal in one tap.
+function SavedMeals({ meal, onCopy, disabled }: { meal: string; onCopy: Props["onCopy"]; disabled?: boolean }) {
+  const [saved, setSaved] = useState<SavedMeal[]>([]);
+  const [added, setAdded] = useState<Record<string, "adding" | "done">>({});
+
+  useEffect(() => {
+    let current = true;
+    loadSavedMeals().then((m) => current && setSaved(m));
+    return () => { current = false; };
+  }, []);
+
+  if (!saved.length) return null;
+  const add = (m: SavedMeal) => {
+    setAdded((a) => ({ ...a, [m.id]: "adding" }));
+    onCopy(m.items.map((item) => ({ ...item, meal })))
+      .then(() => setAdded((a) => ({ ...a, [m.id]: "done" })))
+      .catch(() => setAdded(({ [m.id]: _, ...rest }) => rest));
+  };
+
+  return (
+    <section className="past-meals">
+      <h3>your meals</h3>
+      <ul className="results">
+        {saved.map((m) => (
+          <li key={m.id} className="past-meal">
+            <div className="result-name">
+              <b>{m.name} · {Math.round(sumMacros(m.items).kcal)} kcal</b>
+              <small>{m.items.map((e) => e.name).join(", ")}</small>
+            </div>
+            <button className="ghost" disabled={disabled || !!added[m.id]} onClick={() => add(m)}>
+              {added[m.id] === "done" ? "Added ✓" : added[m.id] === "adding" ? "Adding…" : "Add"}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

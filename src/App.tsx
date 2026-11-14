@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type TouchEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Macros } from "./api";
 import {
-  supabase, DEFAULT_GOALS, NEW_PROFILE, type Entry, type NewEntry, type Profile,
-  loadDay, addEntry, addEntries, removeEntry, countEntries, loadGoals, saveGoals, loadProfile, saveProfile,
-  loadCustomServings, saveCustomServing, importLocalData, deleteAccount, deleteAllWeights, signInFromLink,
+  supabase, DEFAULT_GOALS, NEW_PROFILE, type Entry, type NewEntry, type Profile, loadDay, addEntry, addEntries, removeEntry, countEntries, loadGoals, saveGoals, loadProfile, saveProfile, loadCustomServings, saveCustomServing, importLocalData, deleteAccount, deleteAllWeights, signInFromLink, saveMeal,
 } from "./db";
 import AddSheet from "./AddSheet";
 import MacroChart from "./MacroChart";
@@ -177,6 +175,19 @@ function Tracker({ session }: { session: Session }) {
   const setFolded = (next: string[]) => {
     setCollapsed(next);
     try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next)); } catch { /* remembered for this visit only */ }
+  };
+  // Saving the foods in one meal as a named meal, to log again later from "+ Add".
+  const [savingMeal, setSavingMeal] = useState<{ meal: string; name: string; busy: boolean; error: string } | null>(null);
+  const startSaveMeal = (m: string) => setSavingMeal({ meal: m, name: `My ${m.toLowerCase()}`, busy: false, error: "" });
+  const submitSaveMeal = (e: FormEvent) => {
+    e.preventDefault();
+    if (!savingMeal) return;
+    const name = savingMeal.name.trim();
+    if (!name) return setSavingMeal({ ...savingMeal, error: "Give the meal a name." });
+    setSavingMeal({ ...savingMeal, busy: true, error: "" });
+    saveMeal(name, entries.filter((x) => x.meal === savingMeal.meal))
+      .then(() => { setSavingMeal(null); setNotice(`Saved "${name}". Tap + Add on any meal to log it again.`); })
+      .catch(() => setSavingMeal((s) => s && { ...s, busy: false, error: "Couldn't save this meal. Check your connection and try again." }));
   };
   const toggleMeal = (m: string) => setFolded(collapsed.includes(m) ? collapsed.filter((x) => x !== m) : [...collapsed, m]);
   // Which way the day just changed, so its content slides in from that side.
@@ -414,6 +425,22 @@ function Tracker({ session }: { session: Session }) {
                   ))}
                 </ul>
               )}
+              {items.length > 0 && !folded && (savingMeal?.meal === m ? (
+                <form className="save-meal" onSubmit={submitSaveMeal}>
+                  <label>Name this meal
+                    <input value={savingMeal.name} onChange={(e) => setSavingMeal({ ...savingMeal, name: e.target.value })} autoFocus
+                      onFocus={(e) => e.target.select()} placeholder="e.g. Usual breakfast" maxLength={60} />
+                  </label>
+                  <p className="note">Saves these {items.length} {items.length === 1 ? "food" : "foods"} ({Math.round(mealTotal.kcal)} kcal) to log again in one tap.</p>
+                  {savingMeal.error && <p className="note error" role="alert">{savingMeal.error}</p>}
+                  <div className="form-actions">
+                    <button type="button" className="link" onClick={() => setSavingMeal(null)} disabled={savingMeal.busy}>cancel</button>
+                    <button type="submit" disabled={savingMeal.busy}>{savingMeal.busy ? "Saving…" : "Save meal"}</button>
+                  </div>
+                </form>
+              ) : (
+                <button className="link save-meal-link" onClick={() => startSaveMeal(m)}>save as a meal</button>
+              ))}
             </div>
           );
         })}

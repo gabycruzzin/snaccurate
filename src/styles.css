@@ -288,3 +288,11 @@ button.meal-summary, button.meal-summary:hover:not(:disabled) { display:block; w
 button.remove-x, button.remove-x:hover:not(:disabled) { width:36px; min-height:36px; padding:0; border:0; border-radius:50%; background:none;
   color:var(--mute); opacity:.7; font-size:1.35rem; font-weight:300; line-height:1; flex-shrink:0; }
 button.remove-x:hover:not(:disabled) { background:var(--track); opacity:1; }
+/* Saving a meal from the diary, to log again in one tap. */
+button.save-meal-link { display:block; margin:0 0 6px auto; font-size:.82rem; }
+.save-meal { display:grid; gap:8px; margin:4px 0 10px; padding:12px; border-radius:16px; background:var(--soft); }
+.save-meal label { display:grid; gap:4px; font-size:.85rem; color:var(--mute); } .save-meal input { width:100%; }
+.save-meal .note { margin:0; font-size:.82rem; } .save-meal .error { color:var(--error); }
+.your-meals-head { margin:26px 0 4px; color:var(--ink); font-size:1rem; }
+.your-meal { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; padding:10px 2px; }
+.your-meal .result-name { flex:1 1 200px; } .your-meal .confirm-delete { flex:1 1 100%; }
