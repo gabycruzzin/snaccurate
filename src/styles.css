@@ -15,8 +15,9 @@
   /* Deeper versions of the macro colors, dark enough to read as text; calories stay plain ink as the headline number. */
   --t-kcal:var(--ink); --t-protein:#3f5aa8; --t-carbs:#8f5e0c; --t-fat:#15786a;
 }
+/* Dark: follows the phone unless Settings → Appearance says light or dark (data-theme on <html>). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg:#261f1b; --card:#322a25; --ink:#f6f0eb; --mute:#b5a99f; --line:#443a33; --track:#443a33;
     --field:#3a312b; --field-line:#4d423a; --field-hover:#5e5148;
     --accent:#f0a07a; --accent-dark:#f4b393; --on-accent:#2a1d15;
@@ -27,6 +28,18 @@
     --t-protein:#a9b8f0; --t-carbs:#e8b466; --t-fat:#5fcab9;
   }
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#261f1b; --card:#322a25; --ink:#f6f0eb; --mute:#b5a99f; --line:#443a33; --track:#443a33;
+  --field:#3a312b; --field-line:#4d423a; --field-hover:#5e5148;
+  --accent:#f0a07a; --accent-dark:#f4b393; --on-accent:#2a1d15;
+  --acc:#f0a07a; --acc2:#f5cf9a; --acct:#f4b393; --soft:#4a3629; --soft-ink:#f6c3a6;
+  --danger:#e27a6c; --danger-dark:#ea9184; --missing:#4a3a22; --missing-line:#c4861f; --error:#f0907e;
+  --shadow:none; --backdrop:rgba(0,0,0,.45);
+  --c-protein:#6f86d6; --c-carbs:#c4861f; --c-fat:#1f9c8c;
+  --t-protein:#a9b8f0; --t-carbs:#e8b466; --t-fat:#5fcab9;
+}
+:root[data-theme="light"] { color-scheme: light; }
 .m-kcal { color:var(--t-kcal); } .m-protein { color:var(--t-protein); } .m-carbs { color:var(--t-carbs); } .m-fat { color:var(--t-fat); }
 .stat[data-k=kcal] { --c:var(--c-kcal); } .stat[data-k=protein] { --c:var(--c-protein); }
 .stat[data-k=carbs] { --c:var(--c-carbs); } .stat[data-k=fat] { --c:var(--c-fat); }

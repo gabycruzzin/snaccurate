@@ -8,6 +8,33 @@ import Vision
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(LabelReaderPlugin())
+        bridge?.registerPluginInstance(AppearancePlugin())
+    }
+}
+
+// Light or dark for the whole app, chosen in Settings → Appearance ("system" follows the phone).
+// Setting it on the window switches everything at once: the web view's colors, the status bar, pickers and menus.
+// It's remembered so the app opens in the right look before the web page loads (see SceneDelegate).
+@objc(AppearancePlugin)
+public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppearancePlugin"
+    public let jsName = "Appearance"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+    ]
+    static let key = "appearance"
+
+    static func style(_ mode: String?) -> UIUserInterfaceStyle {
+        mode == "dark" ? .dark : mode == "light" ? .light : .unspecified
+    }
+
+    @objc func set(_ call: CAPPluginCall) {
+        let mode = call.getString("mode") ?? "system"
+        UserDefaults.standard.set(mode, forKey: AppearancePlugin.key)
+        DispatchQueue.main.async {
+            self.bridge?.viewController?.view.window?.overrideUserInterfaceStyle = AppearancePlugin.style(mode)
+            call.resolve()
+        }
     }
 }
 

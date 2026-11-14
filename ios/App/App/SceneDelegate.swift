@@ -8,6 +8,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        // Light or dark as chosen in the app's Settings (AppearancePlugin in LabelReader.swift).
+        window?.overrideUserInterfaceStyle = AppearancePlugin.style(UserDefaults.standard.string(forKey: AppearancePlugin.key))
         window?.rootViewController = MainViewController() // registers the app's own plugins (LabelReader.swift)
         window?.makeKeyAndVisible()
 

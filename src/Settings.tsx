@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Macros } from "./api";
 import type { Profile } from "./db";
 import Sheet from "./Sheet";
+import { applyAppearance, loadAppearance, type Appearance } from "./appearance";
 
 type Props = {
   email: string | undefined;
@@ -29,6 +30,8 @@ const GOALS: [keyof Macros, string, string][] = [["kcal", "Calories", "kcal"], [
 export default function Settings(p: Props) {
   const [confirm, setConfirm] = useState<"account" | "weights" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [look, setLook] = useState<Appearance>(loadAppearance);
+  const chooseLook = (mode: Appearance) => { setLook(mode); applyAppearance(mode); };
   const run = (action: () => Promise<void>) => {
     setBusy(true);
     action().then(() => setConfirm(null)).catch(() => {}).finally(() => setBusy(false));
@@ -65,6 +68,16 @@ export default function Settings(p: Props) {
         <h3>your foods &amp; meals</h3>
         <p className="note">Foods you've added yourself and meals you've saved, to change or delete, or to add new ones.</p>
         <button className="open-weight" onClick={p.onOpenFoods}>Open your foods &amp; meals</button>
+      </section>
+
+      <section className="settings-group">
+        <h3>appearance</h3>
+        <div className="unit-switch" role="radiogroup" aria-label="Appearance">
+          {([["system", "Match phone"], ["light", "Light"], ["dark", "Dark"]] as const).map(([mode, label]) => (
+            <button key={mode} role="radio" aria-checked={look === mode} className={look === mode ? "on" : ""} onClick={() => chooseLook(mode)}>{label}</button>
+          ))}
+        </div>
+        <p className="note">{look === "system" ? "Switches to dark when your phone is in dark mode." : `Always ${look}, whatever your phone is set to.`}</p>
       </section>
 
       <section className="settings-group">
