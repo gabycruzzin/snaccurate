@@ -122,18 +122,22 @@ type CustomFoodRow = Macros & { id: string; name: string; serving_label: string 
 const CUSTOM_COLUMNS = "id, name, serving_label, serving_amount, serving_unit, kcal, protein, carbs, fat";
 
 function customToFood(r: CustomFoodRow): Food {
-  const amount = Number(r.serving_amount);
+  const counted = r.serving_unit === "serving";
+  const amount = counted ? 1 : Number(r.serving_amount);
   const per = (v: number) => Math.round((Number(v) * 1000) / amount) / 10;
   const label = r.serving_label?.trim();
+  const thing = label && !PER_OZ[label.toLowerCase()] ? label : "serving"; // what a counted food is counted in, e.g. "slice"
   return {
     id: `custom:${r.id}`,
     name: r.name,
     custom: {
-      name: r.name, servingLabel: label ?? "", servingAmount: amount, servingUnit: r.serving_unit === "ml" ? "ml" : "g",
+      name: r.name, servingLabel: label ?? "", servingAmount: amount, servingUnit: counted ? "serving" : r.serving_unit === "ml" ? "ml" : "g",
       kcal: Number(r.kcal), protein: Number(r.protein), carbs: Number(r.carbs), fat: Number(r.fat),
     },
     per100g: { kcal: per(r.kcal), protein: per(r.protein), carbs: per(r.carbs), fat: per(r.fat) },
-    serving: { amount, unit: r.serving_unit, label: label ? `${label} (${amount} ${r.serving_unit})` : `${amount} ${r.serving_unit}` },
+    serving: counted
+      ? { amount: 1, unit: thing, label: `1 ${thing}`, count: true }
+      : { amount, unit: r.serving_unit, label: label ? `${label} (${amount} ${r.serving_unit})` : `${amount} ${r.serving_unit}` },
   };
 }
 

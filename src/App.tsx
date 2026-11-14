@@ -12,7 +12,7 @@ import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
 import WeightLog from "./WeightLog";
 import { canNotify, onWeeklyReminderTap, setWeeklyReminder, weeklyReminderOn } from "./notify";
-import { MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
+import { amountText, MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
 import Setup, { type SetupStep } from "./Setup";
 import SignIn from "./SignIn";
 import PasswordSheet from "./PasswordSheet";
@@ -362,7 +362,7 @@ function Tracker({ session }: { session: Session }) {
                 <ul className="list">
                   {items.map((e) => (
                     <li key={e.id}>
-                      <div><b>{e.name}</b><small>{e.servings ? `${servingLabel(e.servings)} (${e.grams} ${e.unit})` : `${e.grams} ${e.unit}`}, <MacroText m={e} /></small></div>
+                      <div><b>{e.name}</b><small>{e.servings ? `${servingLabel(e.servings)} (${e.grams} ${e.unit})` : amountText(e.grams, e.unit)}, <MacroText m={e} /></small></div>
                       <button className="ghost" onClick={() => remove(e.id)} aria-label={`Remove ${e.name}`}>Remove</button>
                     </li>
                   ))}

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { Food } from "./api";
+import { PER_OZ, type Food } from "./api";
 import { saveCustomFood, updateCustomFood } from "./db";
 import type { LabelValues } from "./labelParse";
 
@@ -15,14 +15,29 @@ type Props = {
 
 const text = (n?: number) => (n == null ? "" : String(n));
 
+// Ounces are entered as such but saved as grams (fl oz as ml), so the food can be logged in either.
+type FormUnit = "g" | "ml" | "oz" | "fl oz" | "serving";
+const SAVED_AS = { oz: "g", "fl oz": "ml" } as const;
+const UNIT_NAME: Record<FormUnit, string> = { g: "grams", ml: "ml", oz: "ounces", "fl oz": "fluid ounces", serving: "" };
+// A food saved from ounces ("4 oz", 113.4 g) opens for editing in ounces again.
+function inOunces(v?: { servingLabel: string; servingAmount: number; servingUnit: string }) {
+  const m = v && /^(\d+(?:\.\d+)?)\s*(fl\.?\s*oz|oz)$/i.exec(v.servingLabel.trim());
+  if (!v || !m) return null;
+  const unit = /fl/i.test(m[2]) ? "fl oz" : "oz";
+  return SAVED_AS[unit] === v.servingUnit && Math.abs(Number(m[1]) * PER_OZ[SAVED_AS[unit]] - v.servingAmount) < 0.6
+    ? { unit, amount: m[1] } as const : null;
+}
+
 // Add a food that isn't in the database, with the numbers for one serving as the label prints them,
 // or change one you added before.
 export default function FoodForm({ name: initialName = "", scanned, editing, onSaved, onCancel }: Props) {
   const start = editing?.custom ?? scanned;
+  const oz = inOunces(editing?.custom);
   const [name, setName] = useState(editing?.custom?.name ?? initialName);
-  const [servingLabel, setServingLabel] = useState(start?.servingLabel ?? "");
-  const [amount, setAmount] = useState(text(start?.servingAmount));
-  const [unit, setUnit] = useState<"g" | "ml">(start?.servingUnit ?? "g");
+  const [servingLabel, setServingLabel] = useState(oz ? "" : start?.servingLabel ?? "");
+  const [amount, setAmount] = useState(oz ? oz.amount : text(start?.servingAmount));
+  const [unit, setUnit] = useState<FormUnit>(oz ? oz.unit : start?.servingUnit ?? "g");
+  const counted = unit === "serving"; // no weight: one serving is one of something, e.g. a slice
   const [kcal, setKcal] = useState(text(start?.kcal));
   const [protein, setProtein] = useState(text(start?.protein));
   const [carbs, setCarbs] = useState(text(start?.carbs));
@@ -38,13 +53,21 @@ export default function FoodForm({ name: initialName = "", scanned, editing, onS
     e.preventDefault();
     const n = (v: string) => (v.trim() === "" ? 0 : Number(v));
     const values = { kcal: n(kcal), protein: n(protein), carbs: n(carbs), fat: n(fat) };
+    // "1 slice" or "a slice" → "slice", since a counted food is always counted one at a time.
+    const thing = servingLabel.trim().replace(/^(1|one|a|an)\s+/i, "");
     if (!name.trim()) return setError("Give the food a name.");
-    if (!(Number(amount) > 0)) return setError(`Enter how many ${unit === "g" ? "grams" : "ml"} one serving is. It's usually in brackets after the serving size.`);
+    if (counted && !thing) return setError("Say what one serving is, like slice or piece.");
+    if (!counted && !(Number(amount) > 0)) return setError(`Enter how many ${UNIT_NAME[unit]} one serving is. It's usually in brackets after the serving size.`);
     if (kcal.trim() === "" || Object.values(values).some((v) => !(v >= 0))) return setError("Enter the calories, and numbers only for protein, carbs and fat.");
     setError("");
     setSaving(true);
     try {
-      const food = { name, servingLabel, servingAmount: Number(amount), servingUnit: unit, ...values };
+      const size = Number(amount);
+      const food = counted
+        ? { name, servingLabel: thing, servingAmount: 1, servingUnit: unit, ...values }
+        : unit === "oz" || unit === "fl oz"
+        ? { name, servingLabel: servingLabel.trim() || `${size} ${unit}`, servingAmount: Math.round(size * PER_OZ[SAVED_AS[unit]] * 10) / 10, servingUnit: SAVED_AS[unit], ...values }
+        : { name, servingLabel, servingAmount: size, servingUnit: unit, ...values };
       onSaved(await (editing ? updateCustomFood(editing.id, food) : saveCustomFood(food)));
     } catch {
       setError("Couldn't save this food. Check your connection and try again.");
@@ -68,15 +91,23 @@ export default function FoodForm({ name: initialName = "", scanned, editing, onS
       </label>
       <fieldset>
         <legend>one serving</legend>
-        <div className="serving-row">
-          <input value={servingLabel} onChange={(e) => setServingLabel(e.target.value)} placeholder="e.g. 2/3 cup (optional)" aria-label="Serving size as the label words it" />
-          <input type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)}
-            className={missing(amount)} placeholder="55" aria-label={`Serving size in ${unit}`} />
-          <select value={unit} onChange={(e) => setUnit(e.target.value as "g" | "ml")} aria-label="Serving unit">
+        <div className={`serving-row${counted ? " counted" : ""}`}>
+          <input value={servingLabel} onChange={(e) => setServingLabel(e.target.value)}
+            placeholder={counted ? "e.g. slice, piece, cookie" : "e.g. 2/3 cup (optional)"}
+            aria-label={counted ? "What one serving is, e.g. slice" : "Serving size as the label words it"} />
+          {!counted && (
+            <input type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)}
+              className={missing(amount)} placeholder={unit === "oz" || unit === "fl oz" ? "4" : "55"} aria-label={`Serving size in ${UNIT_NAME[unit]}`} />
+          )}
+          <select value={unit} onChange={(e) => setUnit(e.target.value as FormUnit)} aria-label="Serving unit">
             <option value="g">g</option>
             <option value="ml">ml</option>
+            <option value="oz">oz</option>
+            <option value="fl oz">fl oz</option>
+            <option value="serving">no weight</option>
           </select>
         </div>
+        {counted && <p className="hint">You'll log it by count (1 slice, 2 slices). Enter the numbers for one.</p>}
       </fieldset>
       <div className="macro-fields">
         {([["calories", kcal, setKcal, "m-kcal"], ["protein (g)", protein, setProtein, "m-protein"], ["carbs (g)", carbs, setCarbs, "m-carbs"], ["fat (g)", fat, setFat, "m-fat"]] as const).map(([label, value, set, cls]) => (

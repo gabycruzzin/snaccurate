@@ -21,6 +21,16 @@ const loadMode = (): Mode => {
 };
 const round1 = (n: number) => Math.round(n * 10) / 10;
 export const servingLabel = (n: number) => `${n} serving${n === 1 ? "" : "s"}`;
+// Measuring units stay as they are ("2 g"); things you count get a plural ("2 slices").
+const MEASURES = new Set(["g", "kg", "mg", "ml", "l", "cl", "dl", "oz", "fl oz", "lb"]);
+export const countOf = (unit: string, n: number) => {
+  if (n === 1 || MEASURES.has(unit.toLowerCase()) || !/[a-z]$/i.test(unit)) return unit;
+  if (/(s|x|z|ch|sh)$/i.test(unit)) return `${unit}es`;
+  if (/[^aeiou]y$/i.test(unit)) return `${unit.slice(0, -1)}ies`;
+  return `${unit}s`;
+};
+// How a logged amount reads in the diary, e.g. "150 g", "3 oz" or "2 slices".
+export const amountText = (amount: number, unit: string) => `${amount} ${countOf(unit, amount)}`;
 // Foods without a listed serving size use the size you set for them (remembered by food), or 100 g.
 const servingOf = (f: Food, custom: Record<string, number>): Serving => {
   if (f.serving) return f.serving;
@@ -194,7 +204,7 @@ export default function FoodSearch({
   // Ounces only make sense for foods measured in g or ml; anything else is entered in servings.
   const modeFor = (s: Serving): Mode => (prefMode === "serving" || PER_OZ[s.unit] ? prefMode : "serving");
   const unitLabel = (mode: Mode, s: Serving, n: number) =>
-    mode === "serving" ? (n === 1 ? "serving" : "servings") : mode === "base" ? s.unit : s.unit === "ml" ? "fl oz" : "oz";
+    s.count ? countOf(s.unit, n) : mode === "serving" ? (n === 1 ? "serving" : "servings") : mode === "base" ? s.unit : s.unit === "ml" ? "fl oz" : "oz";
   // The amount in the food's own unit (g or ml), which is what nutrition is scaled by.
   const toBase = (n: number, mode: Mode, s: Serving) => (mode === "serving" ? n * s.amount : mode === "base" ? n : n * PER_OZ[s.unit]);
   const fromBase = (b: number, mode: Mode, s: Serving) =>
@@ -217,8 +227,10 @@ export default function FoodSearch({
     const s = servingOf(f, customServings);
     const mode = modeFor(s);
     const base = toBase(qty, mode, s);
-    // Servings keep the serving count; g/ml and oz entries are logged in the unit you typed, e.g. "3 oz".
-    const logged = mode === "serving" ? { grams: Math.round(base), unit: s.unit, servings: qty }
+    // Servings keep the serving count; g/ml and oz entries are logged in the unit you typed, e.g. "3 oz";
+    // counted foods are logged as how many, e.g. "2 slice" (shown as "2 slices").
+    const logged = s.count ? { grams: qty, unit: s.unit, servings: null }
+      : mode === "serving" ? { grams: Math.round(base), unit: s.unit, servings: qty }
       : mode === "base" ? { grams: Math.round(qty), unit: s.unit, servings: null }
       : { grams: round1(qty), unit: unitLabel("oz", s, qty), servings: null };
     const entry = { name: f.name, ...logged, meal, ...scale(f.per100g, base) };
@@ -293,7 +305,7 @@ export default function FoodSearch({
                     )}
                   </div>
                   <button className="add" onClick={() => add(f)} disabled={disabled || !(qty > 0)}>
-                    Add {mode === "serving" ? `${qty} (${Math.round(base)} ${s.unit})` : `${round1(qty)} ${unitLabel(mode, s, qty)}`} · {scale(f.per100g, base).kcal} kcal
+                    Add {s.count ? `${qty} ${unitLabel(mode, s, qty)}` : mode === "serving" ? `${qty} (${Math.round(base)} ${s.unit})` : `${round1(qty)} ${unitLabel(mode, s, qty)}`} · {scale(f.per100g, base).kcal} kcal
                   </button>
                   {f.custom && (confirmDelete === f.id ? (
                     <div className="confirm-delete">

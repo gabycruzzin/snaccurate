@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Macros } from "./api";
 import type { Activity, Profile, Reason, TypicalItem } from "./db";
-import FoodSearch, { MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
+import FoodSearch, { amountText, MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
 import { ACTIVITIES, REASONS, looksComplete, suggestGoals } from "./goals";
 
 export type SetupStep = "welcome" | "reasons" | "activity" | "typical" | "goals";
@@ -122,7 +122,7 @@ export default function Setup({ start, profile, customServings, onCustomServing,
                   <ul className="list">
                     {items.map(([t, i]) => (
                       <li key={i}>
-                        <div><b>{t.name}</b><small>{t.servings ? servingLabel(t.servings) : `${t.grams} ${t.unit}`}, <MacroText m={t} /></small></div>
+                        <div><b>{t.name}</b><small>{t.servings ? servingLabel(t.servings) : amountText(t.grams, t.unit)}, <MacroText m={t} /></small></div>
                         <button className="ghost" onClick={() => setTypical(typical.filter((_, j) => j !== i))} aria-label={`Remove ${t.name}`}>Remove</button>
                       </li>
                     ))}

@@ -107,7 +107,7 @@ create table if not exists public.custom_foods (
   name text not null check (length(trim(name)) > 0),
   serving_label text,                                                -- as the label words it, e.g. "2/3 cup"
   serving_amount numeric not null check (serving_amount > 0),         -- one serving in serving_unit
-  serving_unit text not null default 'g' check (serving_unit in ('g', 'ml')),
+  serving_unit text not null default 'g' check (serving_unit in ('g', 'ml', 'serving')), -- 'serving': counted (serving_label says what, e.g. "slice"), no weight
   kcal numeric not null default 0 check (kcal >= 0),                 -- per serving
   protein numeric not null default 0 check (protein >= 0),
   carbs numeric not null default 0 check (carbs >= 0),
