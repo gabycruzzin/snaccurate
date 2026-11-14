@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appId: "com.gabycruz.xochiwell",
   appName: "Xochiwell",
   webDir: "dist",
-  backgroundColor: "#f3efe9",
+  backgroundColor: "#fbf7f3",
   ios: { contentInset: "never" },
   plugins: {
     // Sends fetch() through native networking, so the app can call Open Food Facts directly

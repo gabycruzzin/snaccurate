@@ -81,7 +81,7 @@ function PastMeals({ meal, date, onCopy, disabled }: { meal: string; date: strin
               <small>{p.entries.map((e) => e.name).join(", ")}</small>
             </div>
             <button className="ghost" disabled={disabled || !!copied[p.day]} onClick={() => copy(p)}>
-              {copied[p.day] === "done" ? "copied ✓" : copied[p.day] === "copying" ? "copying…" : "copy"}
+              {copied[p.day] === "done" ? "Copied ✓" : copied[p.day] === "copying" ? "Copying…" : "Copy"}
             </button>
           </li>
         ))}

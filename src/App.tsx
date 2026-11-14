@@ -66,7 +66,7 @@ function DateBar({ date, onChange }: { date: string; onChange: (day: string) => 
 // The "want help setting goals?" offer appears once, after this many foods have been logged.
 const GOALS_OFFER_AFTER = 3;
 
-const Title = () => <h1><em>xochi</em>well</h1>;
+const Title = () => <h1>Xochiwell</h1>;
 
 // A short, friendly line for today. Never mentions missed days, and being above a target is framed as normal.
 function greeting(entries: Entry[], total: Macros, goals: Macros, targetsOn: boolean) {
@@ -307,9 +307,9 @@ function Tracker({ session }: { session: Session }) {
 
   const targetsOn = profile.targetsOn;
   const showGoalsOffer = !targetsOn && !profile.goalsOfferDismissed && entryCount >= GOALS_OFFER_AFTER;
-  const bars: [string, keyof Macros, string][] = [
-    ["Calories", "kcal", "kcal"], ["Protein", "protein", "g"], ["Carbs", "carbs", "g"], ["Fat", "fat", "g"],
-  ];
+  const bars: [string, keyof Macros, string][] = [["Protein", "protein", "g"], ["Carbs", "carbs", "g"], ["Fat", "fat", "g"]];
+  const kcal = Math.round(total.kcal);
+  const kcalLeft = goals.kcal - kcal;
 
   return (
     <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -323,7 +323,7 @@ function Tracker({ session }: { session: Session }) {
       {notice && <p className="note notice" role="status">{notice} <button className="link" onClick={() => setNotice("")}>Dismiss</button></p>}
       {reportWeek && reportSeen !== reportWeek && (
         <p className="note notice report-ready">
-          Your weekly report is ready 🌸
+          Your weekly report is ready
           <button className="link" onClick={openReport}>view</button>
           <button className="link" onClick={markReportSeen}>later</button>
         </p>
@@ -332,6 +332,17 @@ function Tracker({ session }: { session: Session }) {
       {date === today() && <p className="greeting">{greeting(entries, total, goals, targetsOn)}</p>}
 
       <section className="totals">
+        <div className="kcal-hero">
+          <div>
+            <b className="kcal-number">{kcal.toLocaleString()}</b>
+            <span className="note">
+              {targetsOn
+                ? <>of {goals.kcal.toLocaleString()} kcal · {kcalLeft >= 0 ? `${kcalLeft.toLocaleString()} left` : `${(-kcalLeft).toLocaleString()} above target`}</>
+                : "kcal today"}
+            </span>
+          </div>
+          {targetsOn && <KcalRing share={kcal / goals.kcal} />}
+        </div>
         {bars.map(([label, k, unit]) => {
           if (!targetsOn) {
             return (
@@ -370,6 +381,7 @@ function Tracker({ session }: { session: Session }) {
             return <button className="link" onClick={() => setFolded(allFolded ? [] : MEALS)}>{allFolded ? "expand all" : "collapse all"}</button>;
           })()}
         </div>
+        <div className="diary-card">
         {MEALS.map((m) => {
           const items = entries.filter((e) => e.meal === m);
           const mealTotal = sumMacros(items);
@@ -385,7 +397,7 @@ function Tracker({ session }: { session: Session }) {
                     </button>
                   ) : title}
                 </h3>
-                <button className="ghost add-btn" onClick={() => { if (folded) toggleMeal(m); setAddingTo(m); }} disabled={!ready} aria-label={`Add food to ${m}`}>+ add</button>
+                <button className="ghost add-btn" onClick={() => { if (folded) toggleMeal(m); setAddingTo(m); }} disabled={!ready} aria-label={`Add food to ${m}`}>+ Add</button>
               </div>
               {folded && (
                 <button className="meal-summary" onClick={() => toggleMeal(m)} aria-label={`Show the ${items.length} foods in ${m}`}>
@@ -397,7 +409,7 @@ function Tracker({ session }: { session: Session }) {
                   {items.map((e) => (
                     <li key={e.id}>
                       <div><b>{e.name}</b><small>{e.servings ? `${servingLabel(e.servings)} (${e.grams} ${e.unit})` : amountText(e.grams, e.unit)}, <MacroText m={e} /></small></div>
-                      <button className="ghost" onClick={() => remove(e.id)} aria-label={`Remove ${e.name}`}>Remove</button>
+                      <button className="remove-x" onClick={() => remove(e.id)} aria-label={`Remove ${e.name}`}>×</button>
                     </li>
                   ))}
                 </ul>
@@ -405,6 +417,7 @@ function Tracker({ session }: { session: Session }) {
             </div>
           );
         })}
+        </div>
       </section>
       </div>
       {showSettings && (
@@ -430,6 +443,23 @@ function Tracker({ session }: { session: Session }) {
           onManageFoods={() => { closeSheet(); setShowFoods(true); }} disabled={!ready} />
       )}
     </main>
+  );
+}
+
+// How much of the calorie target is eaten so far, as an apricot ring. Going over just fills it; it never turns red.
+function KcalRing({ share }: { share: number }) {
+  const r = 26, len = 2 * Math.PI * r, filled = Math.min(1, Math.max(0, share)) * len;
+  return (
+    <svg className="kcal-ring" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="kcal-ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--acc)" /><stop offset="1" stopColor="var(--acc2)" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r={r} fill="none" stroke="var(--track)" strokeWidth="7" />
+      {filled > 0 && <circle cx="32" cy="32" r={r} fill="none" stroke="url(#kcal-ring)" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray={`${filled} ${len}`} transform="rotate(-90 32 32)" />}
+    </svg>
   );
 }
 

@@ -38,7 +38,7 @@ export default function WeeklyReport({ today, goals, targetsOn, onClose }: Props
         {report && (
           <>
             <div className="report-hero">
-              <Flower />
+              <Ring />
               <div>
                 <h2>{report.headline}</h2>
                 <p className="note">{shortDate(report.from)} – {shortDate(report.to)}</p>
@@ -80,7 +80,7 @@ export default function WeeklyReport({ today, goals, targetsOn, onClose }: Props
               <h3>{report.daysLogged ? "one thing to try" : "a gentle note"}</h3>
               <p>{report.tryNext}</p>
             </section>
-            <p className="report-signoff">Be proud of yourself this week. 🌸</p>
+            <p className="report-signoff">Be proud of yourself this week.</p>
           </>
         )}
       </div>
@@ -88,15 +88,18 @@ export default function WeeklyReport({ today, goals, targetsOn, onClose }: Props
   );
 }
 
-// The Xochiwell flower: four petals, one per nutrient color, as on the app icon.
-function Flower() {
-  const petal = "M50 46 C 65 32, 62 9, 50 9 C 38 9, 35 32, 50 46 Z";
+// The Xochiwell ring, as on the app icon: an apricot-to-honey arc.
+function Ring() {
   return (
-    <svg className="report-flower" viewBox="0 0 100 100" aria-hidden="true">
-      {["kcal", "protein", "carbs", "fat"].map((k, i) => (
-        <path key={k} d={petal} fill={`var(--c-${k})`} transform={`rotate(${45 + i * 90} 50 50)`} />
-      ))}
-      <circle cx="50" cy="50" r="7" fill="var(--card)" />
+    <svg className="report-ring" viewBox="0 0 56 56" aria-hidden="true">
+      <defs>
+        <linearGradient id="report-ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--acc)" /><stop offset="1" stopColor="var(--acc2)" />
+        </linearGradient>
+      </defs>
+      <circle cx="28" cy="28" r="22" fill="none" stroke="var(--track)" strokeWidth="7" />
+      <circle cx="28" cy="28" r="22" fill="none" stroke="url(#report-ring)" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray="98 140" transform="rotate(-90 28 28)" />
     </svg>
   );
 }

@@ -79,7 +79,7 @@ export default function Setup({ start, profile, customServings, onCustomServing,
             <button key={r} className={`chip${reasons.includes(r) ? " on" : ""}`} aria-pressed={reasons.includes(r)} onClick={() => toggle(r)}>{label}</button>
           ))}
         </div>
-        {footer(<button onClick={next}>{reasons.length ? "next" : "skip"}</button>)}
+        {footer(<button onClick={next}>{reasons.length ? "Next" : "Skip"}</button>)}
       </section>
     );
   }
@@ -97,7 +97,7 @@ export default function Setup({ start, profile, customServings, onCustomServing,
             </button>
           ))}
         </div>
-        {footer(<button onClick={next}>{activity ? "next" : "skip"}</button>)}
+        {footer(<button onClick={next}>{activity ? "Next" : "Skip"}</button>)}
       </section>
     );
   }
@@ -137,8 +137,8 @@ export default function Setup({ start, profile, customServings, onCustomServing,
           onAdd={(item) => setTypical([...typical, item])} placeholder="Search foods, e.g. oatmeal" />
         {footer(
           <span className="footer-actions">
-            {typical.length > 0 && <button className="ghost" onClick={() => toGoals([])}>skip, use a starting point</button>}
-            <button onClick={() => toGoals(typical)}>{typical.length ? "that's my typical day" : "skip, use a starting point"}</button>
+            {typical.length > 0 && <button className="ghost" onClick={() => toGoals([])}>Skip, use a starting point</button>}
+            <button onClick={() => toGoals(typical)}>{typical.length ? "That's my typical day" : "Skip, use a starting point"}</button>
           </span>,
         )}
       </section>
@@ -184,8 +184,8 @@ export default function Setup({ start, profile, customServings, onCustomServing,
       </div>
       {footer(
         <span className="footer-actions">
-          <button className="ghost" onClick={() => onFinish({ ...answers(), targetsOn: false })}>no numbers, just track</button>
-          <button onClick={() => onFinish({ ...answers(), targetsOn: true }, goals)}>use these goals</button>
+          <button className="ghost" onClick={() => onFinish({ ...answers(), targetsOn: false })}>No numbers, just track</button>
+          <button onClick={() => onFinish({ ...answers(), targetsOn: true }, goals)}>Use these goals</button>
         </span>,
       )}
     </section>
