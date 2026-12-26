@@ -172,7 +172,8 @@ button.danger { background:var(--danger); border-color:var(--danger); color:var(
 form[role=search] > input:first-child { flex:1 1 0; min-width:0; }
 button.scan { color:var(--ink); }
 /* Recent meals to copy, at the top of the add sheet. */
-.past-meals { margin-bottom:18px; } .past-meals h3 { margin:0 0 4px; }
+.shortcuts { margin-top:18px; } .past-meals { margin-bottom:18px; } .past-meals h3 { margin:0; }
+.list-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:2px; }
 .past-meal { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 2px; }
 .past-meal .result-name small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .past-meal button { flex-shrink:0; min-height:36px; padding:6px 14px; font-size:.85rem; color:var(--ink); }
@@ -257,7 +258,7 @@ button.open-weight { display:block; width:100%; margin:0 0 10px; }
 .chart-caption { margin:6px 2px 0; font-size:.82rem; }
 .weight-history h3 { margin:0 0 4px; }
 /* Foods you've logged before, shown before searching and at the top of results. */
-.recent-head { margin:16px 0 0; }
+.recent-head { margin:16px 0 0; } .recent-head h3 { margin:0; }
 .result-name small.recent-tag { color:var(--acct); }
 /* Sign-in links (forgot password, switch form) and the new-password sheet. */
 .auth-links { display:flex; flex-wrap:wrap; gap:4px 16px; }

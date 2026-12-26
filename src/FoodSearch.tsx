@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { lookupBarcode, matchesQuery, PER_OZ, searchFoods, type Food, type Macros, type Serving } from "./api";
 import { deleteCustomFood, loadCustomFoods, loadRecentFoods, recentFromEntry, type NewEntry } from "./db";
@@ -10,6 +10,7 @@ import { scanErrorText, scanNutritionLabel } from "./labelReader";
 const canScan = Capacitor.isNativePlatform();
 
 export const MEALS = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+const RECENT_SHORT = 4; // recent foods shown before "show all", so "Can't find it?" stays in reach
 const SERVING_STEP = 0.5;
 const roundToStep = (n: number) => Math.max(SERVING_STEP, Math.round(n / SERVING_STEP) * SERVING_STEP);
 // How you enter an amount: in servings, in the food's own unit (g or ml), or in ounces (fl oz for drinks).
@@ -58,6 +59,16 @@ export const MacroText = ({ m, kcalLabel = "kcal" }: { m: Macros; kcalLabel?: st
   </>
 );
 
+// "show all 5" / "show fewer" next to a list's heading, when there's more than the short version shows.
+export function ShowAll({ count, short, all, onToggle, what }: { count: number; short: number; all: boolean; onToggle: () => void; what: string }) {
+  if (count <= short) return null;
+  return (
+    <button type="button" className="link" onClick={onToggle} aria-expanded={all} aria-label={all ? `Show fewer ${what}` : `Show all ${count} ${what}`}>
+      {all ? "show fewer" : `show all ${count}`}
+    </button>
+  );
+}
+
 type Props = {
   customServings: Record<string, number>;
   onCustomServing: (foodId: string, grams: number, save: boolean) => void;
@@ -69,12 +80,15 @@ type Props = {
   autoFocus?: boolean;
   // Opens the page listing all your own foods; the link shows once you have any.
   onManageFoods?: () => void;
+  // Shown between the search box and your recent foods (the add sheet's meals), given what's typed so far.
+  // Tucked away, but kept, while search results or the food form are showing.
+  shortcuts?: (query: string) => ReactNode;
 };
 
 // Search box with compact results: tap a food to see its serving size, pick servings and add it.
 // Used by the diary's add sheet and by setup's typical day.
 export default function FoodSearch({
-  customServings, onCustomServing, onAdd, meal: fixedMeal, disabled, placeholder = "Search foods, e.g. greek yogurt", autoFocus, onManageFoods,
+  customServings, onCustomServing, onAdd, meal: fixedMeal, disabled, placeholder = "Search foods, e.g. greek yogurt", autoFocus, onManageFoods, shortcuts,
 }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Food[]>([]);
@@ -93,6 +107,9 @@ export default function FoodSearch({
   const mine = [...customs, ...recents.filter((f) => !customNames.has(f.name.trim().toLowerCase()))];
   // The ones whose names match what you've typed so far.
   const recentMatches = query.trim() ? mine.filter((f) => matchesQuery(f.name, query)) : mine;
+  // Before you type, a few recent foods with "show all"; while you type, up to 8 matches.
+  const [allRecent, setAllRecent] = useState(false);
+  const recentShown = query.trim() ? recentMatches.slice(0, 8) : allRecent ? recentMatches : recentMatches.slice(0, RECENT_SHORT);
   // The add-your-own-food form, with what a label photo showed if it came from one, or one of your foods to edit.
   const [creating, setCreating] = useState<{ scanned?: LabelValues; editing?: Food } | null>(null);
   // Your food waiting for "yes, delete it", and whether that's in progress.
@@ -245,19 +262,29 @@ export default function FoodSearch({
   return (
     <>
       <form className="controls" onSubmit={runSearch} role="search">
-        <input placeholder={placeholder} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search foods"
+        <input placeholder={placeholder} value={query} aria-label="Search foods"
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!e.target.value) { searchCtrl.current?.abort(); setResults([]); setStatus(""); } // cleared: back to your meals and recent foods
+          }}
           autoFocus={autoFocus} enterKeyHint="search" />
         <button type="submit">Search</button>
         {canScan && <button type="button" className="ghost scan" onClick={scan} aria-label="Scan a barcode">Scan</button>}
       </form>
       {status && <p className="note" role="status">{status}</p>}
+      {shortcuts && <div className="shortcuts" hidden={!!creating || results.length > 0}>{shortcuts(query.trim())}</div>}
       {creating ? (
         <FoodForm key={creating.editing?.id ?? "new"} name={query.trim()} scanned={creating.scanned} editing={creating.editing}
           onSaved={saved} onCancel={() => setCreating(null)} />
       ) : (<>
-      {!results.length && recentMatches.length > 0 && <h3 className="recent-head">your recent foods</h3>}
+      {!results.length && recentMatches.length > 0 && (
+        <div className="list-head recent-head">
+          <h3>your recent foods</h3>
+          {!query.trim() && <ShowAll count={recentMatches.length} short={RECENT_SHORT} all={allRecent} onToggle={() => setAllRecent(!allRecent)} what="recent foods" />}
+        </div>
+      )}
       <ul className="results">
-        {(results.length ? results : recentMatches.slice(0, 8)).map((f) => {
+        {(results.length ? results : recentShown).map((f) => {
           const s = servingOf(f, customServings);
           const per = scale(f.per100g, s.amount);
           const isOpen = selected === f.id;

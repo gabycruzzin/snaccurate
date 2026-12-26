@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { loadPastMeals, loadSavedMeals, type NewEntry, type PastMeal, type SavedMeal } from "./db";
-import FoodSearch, { sumMacros } from "./FoodSearch";
+import { matchesQuery } from "./api";
+import FoodSearch, { ShowAll, sumMacros } from "./FoodSearch";
+
+const SHORT = 2; // saved and recent meals shown before "show all", so search and recent foods stay in reach
 
 type Props = {
   meal: string;
@@ -38,16 +41,21 @@ export default function AddSheet({ meal, date, customServings, onCustomServing, 
           <h2>add to {meal.toLowerCase()}</h2>
           <button className="link" onClick={onClose}>done</button>
         </div>
-        <SavedMeals meal={meal} onCopy={onCopy} disabled={disabled} />
-        <PastMeals meal={meal} date={date} onCopy={onCopy} disabled={disabled} />
-        <FoodSearch meal={meal} customServings={customServings} onCustomServing={onCustomServing} onAdd={onAdd} disabled={disabled} onManageFoods={onManageFoods} />
+        <FoodSearch meal={meal} customServings={customServings} onCustomServing={onCustomServing} onAdd={onAdd} disabled={disabled} onManageFoods={onManageFoods}
+          placeholder="Search foods" shortcuts={(query) => (
+            <>
+              <SavedMeals meal={meal} query={query} onCopy={onCopy} disabled={disabled} />
+              <div hidden={!!query}><PastMeals meal={meal} date={date} onCopy={onCopy} disabled={disabled} /></div>
+            </>
+          )} />
       </div>
     </div>
   );
 }
 
-// Meals you saved from the diary ("save as a meal"), each added to this meal in one tap.
-function SavedMeals({ meal, onCopy, disabled }: { meal: string; onCopy: Props["onCopy"]; disabled?: boolean }) {
+// Meals you saved from the diary ("save as a meal"), each added to this meal in one tap. Typing in the search box
+// narrows them to the ones whose name or foods match.
+function SavedMeals({ meal, query, onCopy, disabled }: { meal: string; query: string; onCopy: Props["onCopy"]; disabled?: boolean }) {
   const [saved, setSaved] = useState<SavedMeal[]>([]);
   const [added, setAdded] = useState<Record<string, "adding" | "done">>({});
 
@@ -57,7 +65,9 @@ function SavedMeals({ meal, onCopy, disabled }: { meal: string; onCopy: Props["o
     return () => { current = false; };
   }, []);
 
-  if (!saved.length) return null;
+  const [all, setAll] = useState(false);
+  const matches = query ? saved.filter((m) => [m.name, ...m.items.map((i) => i.name)].some((n) => matchesQuery(n, query))) : saved;
+  if (!matches.length) return null;
   const add = (m: SavedMeal) => {
     setAdded((a) => ({ ...a, [m.id]: "adding" }));
     onCopy(m.items.map((item) => ({ ...item, meal })))
@@ -67,9 +77,12 @@ function SavedMeals({ meal, onCopy, disabled }: { meal: string; onCopy: Props["o
 
   return (
     <section className="past-meals">
-      <h3>your meals</h3>
+      <div className="list-head">
+        <h3>your meals</h3>
+        <ShowAll count={matches.length} short={SHORT} all={all} onToggle={() => setAll(!all)} what="saved meals" />
+      </div>
       <ul className="results">
-        {saved.map((m) => (
+        {(all ? matches : matches.slice(0, SHORT)).map((m) => (
           <li key={m.id} className="past-meal">
             <div className="result-name">
               <b>{m.name} · {Math.round(sumMacros(m.items).kcal)} kcal</b>
@@ -92,16 +105,26 @@ function dayLabel(day: string, viewing: string) {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
+// Days with exactly the same foods and amounts are listed once, as the latest day.
+function withoutRepeats(past: PastMeal[]) {
+  const seen = new Set<string>();
+  return past.filter((p) => {
+    const key = p.entries.map((e) => `${e.name}|${e.grams}|${e.unit}|${e.kcal}`).sort().join("\n");
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+
 function PastMeals({ meal, date, onCopy, disabled }: { meal: string; date: string; onCopy: Props["onCopy"]; disabled?: boolean }) {
   const [past, setPast] = useState<PastMeal[]>([]);
   const [copied, setCopied] = useState<Record<string, "copying" | "done">>({});
 
   useEffect(() => {
     let current = true;
-    loadPastMeals(meal, date).then((p) => current && setPast(p)).catch(console.error);
+    loadPastMeals(meal, date).then((p) => current && setPast(withoutRepeats(p))).catch(console.error);
     return () => { current = false; };
   }, [meal, date]);
 
+  const [all, setAll] = useState(false);
   if (!past.length) return null;
   const copy = (p: PastMeal) => {
     setCopied((c) => ({ ...c, [p.day]: "copying" }));
@@ -112,9 +135,12 @@ function PastMeals({ meal, date, onCopy, disabled }: { meal: string; date: strin
 
   return (
     <section className="past-meals">
-      <h3>copy a recent {meal.toLowerCase()}</h3>
+      <div className="list-head">
+        <h3>copy a recent {meal.toLowerCase()}</h3>
+        <ShowAll count={past.length} short={SHORT} all={all} onToggle={() => setAll(!all)} what={`recent ${meal.toLowerCase()} days`} />
+      </div>
       <ul className="results">
-        {past.map((p) => (
+        {(all ? past : past.slice(0, SHORT)).map((p) => (
           <li key={p.day} className="past-meal">
             <div className="result-name">
               <b>{dayLabel(p.day, date)} · {Math.round(sumMacros(p.entries).kcal)} kcal</b>
