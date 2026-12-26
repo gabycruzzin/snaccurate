@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Macros } from "./api";
 import { loadRange } from "./db";
-import MacroChart from "./MacroChart";
+import MacroSplit from "./MacroSplit";
 import { buildReport, groupByDay, reportRange, shortDate, type WeeklyReport as Report } from "./report";
 
 type Props = { today: string; goals: Macros; targetsOn: boolean; onClose: () => void };
@@ -65,7 +65,7 @@ export default function WeeklyReport({ today, goals, targetsOn, onClose }: Props
             {report.daysLogged > 0 && (
               <section className="report-block">
                 <h3>your average day</h3>
-                <MacroChart total={report.avg} />
+                <MacroSplit total={report.avg} />
               </section>
             )}
 

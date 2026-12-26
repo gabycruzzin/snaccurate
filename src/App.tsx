@@ -6,7 +6,8 @@ import {
 } from "./db";
 import AddSheet from "./AddSheet";
 import EntrySheet from "./EntrySheet";
-import MacroChart from "./MacroChart";
+import CalorieCookie from "./CalorieCookie";
+import MacroSplit, { PARTS } from "./MacroSplit";
 import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
 import WeightLog from "./WeightLog";
@@ -322,7 +323,6 @@ function Tracker({ session }: { session: Session }) {
 
   const targetsOn = profile.targetsOn;
   const showGoalsOffer = !targetsOn && !profile.goalsOfferDismissed && entryCount >= GOALS_OFFER_AFTER;
-  const bars: [string, keyof Macros, string][] = [["Protein", "protein", "g"], ["Carbs", "carbs", "g"], ["Fat", "fat", "g"]];
   const kcal = Math.round(total.kcal);
   const kcalLeft = goals.kcal - kcal;
 
@@ -352,29 +352,24 @@ function Tracker({ session }: { session: Session }) {
             <b className="kcal-number">{kcal.toLocaleString()}</b>
             <span className="note">
               {targetsOn
-                ? <>of {goals.kcal.toLocaleString()} kcal · {kcalLeft >= 0 ? `${kcalLeft.toLocaleString()} left` : `${(-kcalLeft).toLocaleString()} above target`}</>
+                ? <>of {goals.kcal.toLocaleString()} kcal · {kcalLeft >= 0 ? `${kcalLeft.toLocaleString()} left` : `${(-kcalLeft).toLocaleString()} above`}</>
                 : "kcal today"}
             </span>
           </div>
-          {targetsOn && <KcalRing share={kcal / goals.kcal} />}
+          {targetsOn && <CalorieCookie share={kcal / goals.kcal} />}
         </div>
-        {bars.map(([label, k, unit]) => {
-          if (!targetsOn) {
-            return (
-              <div key={k} className="stat" data-k={k}>
-                <div className="row"><b>{label}</b><span>{Math.round(total[k])} {unit}</span></div>
+        {targetsOn ? (
+          <div className="macro-cols">
+            {PARTS.map(([k, label]) => (
+              <div key={k} className="macro-col" data-k={k}>
+                <span className="macro-name">{label}</span>
+                <span><b>{Math.round(total[k])}</b> <small>/ {goals[k]} g</small></span>
+                <div className="bar"><i style={{ width: `${goals[k] > 0 ? Math.min(100, (total[k] / goals[k]) * 100) : 0}%` }} /></div>
+                {total[k] > goals[k] && <small className="above">above target</small>}
               </div>
-            );
-          }
-          const above = total[k] > goals[k];
-          return (
-            <div key={k} className="stat" data-k={k}>
-              <div className="row"><b>{label}</b><span>{above && <em className="above">above target · </em>}{Math.round(total[k])} / {goals[k]} {unit}</span></div>
-              <div className="bar"><i style={{ width: `${Math.min(100, (total[k] / goals[k]) * 100)}%` }} /></div>
-            </div>
-          );
-        })}
-        <MacroChart total={total} />
+            ))}
+          </div>
+        ) : <MacroSplit total={total} />}
         {!targetsOn && (
           <div className="goal-links"><button className="link" onClick={() => setSetupStart("reasons")}>set goals</button></div>
         )}
@@ -478,23 +473,6 @@ function Tracker({ session }: { session: Session }) {
           onManageFoods={() => { closeSheet(); setShowFoods(true); }} disabled={!ready} />
       )}
     </main>
-  );
-}
-
-// How much of the calorie target is eaten so far, as an apricot ring. Going over just fills it; it never turns red.
-function KcalRing({ share }: { share: number }) {
-  const r = 26, len = 2 * Math.PI * r, filled = Math.min(1, Math.max(0, share)) * len;
-  return (
-    <svg className="kcal-ring" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="kcal-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--acc)" /><stop offset="1" stopColor="var(--acc2)" />
-        </linearGradient>
-      </defs>
-      <circle cx="32" cy="32" r={r} fill="none" stroke="var(--track)" strokeWidth="7" />
-      {filled > 0 && <circle cx="32" cy="32" r={r} fill="none" stroke="url(#kcal-ring)" strokeWidth="7" strokeLinecap="round"
-        strokeDasharray={`${filled} ${len}`} transform="rotate(-90 32 32)" />}
-    </svg>
   );
 }
 
