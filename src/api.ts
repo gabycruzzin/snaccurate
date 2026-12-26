@@ -33,7 +33,7 @@ const SEARCH_URL = native ? "https://search.openfoodfacts.org/search" : "/api/of
 const PRODUCTS_URL = native ? "https://world.openfoodfacts.org/api/v2/search" : "/api/products";
 const BARCODE_URL = native ? "https://world.openfoodfacts.org/api/v2/product" : "/api/barcode";
 // Open Food Facts asks apps to identify themselves; the proxy adds this header in the browser.
-const HEADERS: HeadersInit | undefined = native ? { "User-Agent": "xochiwell/0.1 (food log)" } : undefined;
+const HEADERS: HeadersInit | undefined = native ? { "User-Agent": "snaccurate/0.1 (food log)" } : undefined;
 
 const num = (v: unknown) => Math.round((typeof v === "number" ? v : Number(v) || 0) * 10) / 10;
 
