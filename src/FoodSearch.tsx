@@ -370,7 +370,7 @@ export default function FoodSearch({
 
 // A number box you can clear and retype freely. While you're typing, only real positive numbers are passed on
 // (so an empty box doesn't snap back to 1). Leaving it empty puts back the number it had before you started.
-function NumberField({ value, onValue, onDone, ...rest }: {
+export function NumberField({ value, onValue, onDone, ...rest }: {
   value: number; onValue: (n: number) => void; onDone?: (final: number) => void;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
   const [text, setText] = useState<string | null>(null); // null when not being edited

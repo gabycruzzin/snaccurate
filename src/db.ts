@@ -198,6 +198,13 @@ export async function deleteCustomFood(foodId: string) {
   if (error) throw error;
 }
 
+// Changes a logged food's amount (with its calories and macros) or meal.
+export async function updateEntry(id: string, change: Partial<NewEntry>): Promise<Entry> {
+  const { data, error } = await db().from("diary_entries").update(change).eq("id", id).select(ENTRY_COLUMNS).single();
+  if (error) throw error;
+  return data;
+}
+
 export async function removeEntry(id: string) {
   const { error } = await db().from("diary_entries").delete().eq("id", id);
   if (error) throw error;

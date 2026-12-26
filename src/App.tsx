@@ -5,6 +5,7 @@ import {
   supabase, DEFAULT_GOALS, NEW_PROFILE, type Entry, type NewEntry, type Profile, loadDay, addEntry, addEntries, removeEntry, countEntries, loadGoals, saveGoals, loadProfile, saveProfile, loadCustomServings, saveCustomServing, importLocalData, deleteAccount, deleteAllWeights, signInFromLink, saveMeal,
 } from "./db";
 import AddSheet from "./AddSheet";
+import EntrySheet from "./EntrySheet";
 import MacroChart from "./MacroChart";
 import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
@@ -275,6 +276,8 @@ function Tracker({ session }: { session: Session }) {
       })
       .catch((e) => { fail("copy that meal")(e); throw e; });
   };
+  const [editing, setEditing] = useState<Entry | null>(null); // the logged food being changed
+  const closeEditing = useCallback(() => setEditing(null), []);
   const remove = (id: string) => {
     const before = entries;
     setEntries(entries.filter((e) => e.id !== id));
@@ -420,7 +423,7 @@ function Tracker({ session }: { session: Session }) {
                 <ul className="list">
                   {items.map((e) => (
                     <li key={e.id}>
-                      <div><b>{e.name}</b><small>{e.servings ? `${servingLabel(e.servings)} (${e.grams} ${e.unit})` : amountText(e.grams, e.unit)}, <MacroText m={e} /></small></div>
+                      <button className="entry" onClick={() => setEditing(e)} aria-label={`Edit ${e.name}`}><b>{e.name}</b><small>{e.servings ? `${servingLabel(e.servings)} (${e.grams} ${e.unit})` : amountText(e.grams, e.unit)}, <MacroText m={e} /></small></button>
                       <button className="remove-x" onClick={() => remove(e.id)} aria-label={`Remove ${e.name}`}>×</button>
                     </li>
                   ))}
@@ -465,6 +468,10 @@ function Tracker({ session }: { session: Session }) {
       {showFoods && <YourFoods onClose={closeFoods} />}
       {showWeight && <WeightLog unit={profile.weightUnit} today={today()} onClose={closeWeight} onError={fail} />}
       {showReport && <WeeklyReport today={today()} goals={goals} targetsOn={targetsOn} onClose={closeReport} />}
+      {editing && (
+        <EntrySheet key={editing.id} entry={editing} onClose={closeEditing} onRemove={() => remove(editing.id)}
+          onSaved={(saved) => setEntries((list) => list.map((x) => (x.id === saved.id ? saved : x)))} />
+      )}
       {addingTo && (
         <AddSheet meal={addingTo} date={date} customServings={customServings} onCustomServing={changeCustomServing}
           onAdd={add} onCopy={(list) => copyMeal(list, addingTo)} onClose={closeSheet}

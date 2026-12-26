@@ -310,3 +310,11 @@ button.save-meal-link { display:block; margin:0 0 6px auto; font-size:.82rem; }
 .your-meals-head { margin:26px 0 4px; color:var(--ink); font-size:1rem; }
 .your-meal { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; padding:10px 2px; }
 .your-meal .result-name { flex:1 1 200px; } .your-meal .confirm-delete { flex:1 1 100%; }
+/* Tap a logged food to change its amount or meal. */
+button.entry, button.entry:hover:not(:disabled) { flex:1; min-width:0; min-height:0; padding:0; border:0; border-radius:8px; background:none; color:inherit;
+  font-weight:400; text-align:left; white-space:normal; }
+.sheet.edit-entry { height:auto; max-height:92vh; }
+.edit-card { display:grid; gap:12px; padding:18px 16px; background:var(--card); border-radius:22px; box-shadow:var(--shadow); }
+.edit-name { font-weight:600; font-size:1.05rem; } .edit-card .note { margin:0; font-size:.85rem; } .edit-card .error { color:var(--error); }
+.edit-amount { gap:12px; } .edit-meal { display:flex; justify-content:space-between; align-items:center; color:var(--mute); }
+.edit-total { margin:0; font-weight:500; } .edit-save { width:100%; } button.edit-remove { justify-self:center; color:var(--error); }
