@@ -56,10 +56,8 @@ function DateBar({ date, onChange }: { date: string; onChange: (day: string) => 
         </label>
         <button className="ghost day-step" onClick={() => onChange(shiftDay(date, 1))} aria-label="Next day">›</button>
       </div>
-      {/* Space is kept even when hidden, so the page doesn't shift when switching days. */}
-      <button className="link back-today" onClick={() => onChange(today())} style={{ visibility: date === today() ? "hidden" : "visible" }}>
-        back to today
-      </button>
+      {/* Today shows the greeting in this spot instead; both are the same height, so the page doesn't shift between days. */}
+      {date !== today() && <button className="link back-today" onClick={() => onChange(today())}>back to today</button>}
     </div>
   );
 }

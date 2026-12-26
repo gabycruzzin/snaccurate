@@ -85,7 +85,7 @@ button.day-step:active { color:var(--ink); }
   border-radius:12px; font-family:Outfit, "DM Sans", sans-serif; font-size:1.05rem; font-weight:500; cursor:pointer; }
 .day-name::after { content:"▾"; margin-left:6px; font-size:.75em; color:var(--mute); }
 .day-name input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
-button.back-today { font-size:.8rem; padding:2px; min-height:0; }
+button.back-today { font-size:.85rem; line-height:1; padding:0 8px; min-height:0; height:27px; } /* with the 2px gap above, as tall as a one-line greeting */
 .account-links { display:flex; gap:16px; } .account-links .link { font-size:.85rem; }
 button.link { background:none; border:0; border-radius:0; padding:4px 2px; color:var(--acct); text-decoration:none; font-weight:500; }
 button.link:hover:not(:disabled) { background:none; color:var(--accent-dark); text-decoration:underline; text-underline-offset:3px; }
@@ -96,7 +96,7 @@ button.link:hover:not(:disabled) { background:none; color:var(--accent-dark); te
 .password-field { position:relative; display:block; } .password-field input { width:100%; padding-right:64px; }
 .password-field .show-password { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:.82rem; padding:6px; }
 code { font-size:.9em; background:var(--track); padding:1px 5px; border-radius:4px; }
-.greeting { margin:20px 0 0; color:var(--mute); }
+.greeting { margin:6px 0 0; color:var(--mute); }
 .goal-links { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:12px; } .goal-links .link { font-size:.85rem; }
 .offer { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
 /* Setup */
