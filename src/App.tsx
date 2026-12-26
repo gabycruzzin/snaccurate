@@ -11,6 +11,7 @@ import MacroSplit, { PARTS } from "./MacroSplit";
 import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
 import WeightLog from "./WeightLog";
+import Wordmark from "./Wordmark";
 import YourFoods from "./YourFoods";
 
 const COLLAPSED_KEY = "snaccurate-collapsed-meals";
@@ -64,8 +65,7 @@ function DateBar({ date, onChange }: { date: string; onChange: (day: string) => 
 // The "want help setting goals?" offer appears once, after this many foods have been logged.
 const GOALS_OFFER_AFTER = 3;
 
-// "Sn" + "accurate" in two colors, so the pun reads. The label keeps it one word for VoiceOver.
-const Title = () => <h1 aria-label="Snaccurate">Sn<span className="wordmark-accent">accurate</span></h1>;
+const Title = () => <h1 aria-label="Snaccurate"><Wordmark /></h1>;
 
 // A short, friendly line for today. Never mentions missed days, and being above a target is framed as normal.
 function greeting(entries: Entry[], total: Macros, goals: Macros, targetsOn: boolean) {
