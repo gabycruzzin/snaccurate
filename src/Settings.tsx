@@ -58,7 +58,7 @@ export default function Settings(p: Props) {
           </>
         ) : (
           <>
-            <p className="note">Targets are off, so you're just tracking. That's a perfectly good way to use Xochiwell.</p>
+            <p className="note">Targets are off, so you're just tracking. That's a perfectly good way to use Snaccurate.</p>
             <div className="settings-links"><button className="link" onClick={() => p.onGuidedSetup("reasons")}>set goals</button></div>
           </>
         )}

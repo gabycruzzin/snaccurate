@@ -20,7 +20,7 @@ export async function setWeeklyReminder(on: boolean): Promise<boolean> {
     await LocalNotifications.schedule({
       notifications: [{
         id: WEEKLY_ID,
-        title: "Your week with Xochiwell 🌸",
+        title: "Your week with Snaccurate",
         body: "Your weekly report is ready. Take a peek at what went well.",
         schedule: { on: { weekday: Weekday.Saturday, hour: 9, minute: 0 }, allowWhileIdle: true },
       }],

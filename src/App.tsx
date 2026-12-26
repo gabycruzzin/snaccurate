@@ -64,7 +64,8 @@ function DateBar({ date, onChange }: { date: string; onChange: (day: string) => 
 // The "want help setting goals?" offer appears once, after this many foods have been logged.
 const GOALS_OFFER_AFTER = 3;
 
-const Title = () => <h1>Xochiwell</h1>;
+// "Sn" + "accurate" in two colors, so the pun reads. The label keeps it one word for VoiceOver.
+const Title = () => <h1 aria-label="Snaccurate">Sn<span className="wordmark-accent">accurate</span></h1>;
 
 // A short, friendly line for today. Never mentions missed days, and being above a target is framed as normal.
 function greeting(entries: Entry[], total: Macros, goals: Macros, targetsOn: boolean) {
@@ -163,7 +164,7 @@ function Tracker({ session }: { session: Session }) {
     setWeeklyReminder(on)
       .then((ok) => {
         if (ok) setWeeklyOn(on);
-        else setNotice("Notifications are turned off for Xochiwell. You can allow them in iPhone Settings → Xochiwell → Notifications.");
+        else setNotice("Notifications are turned off for Snaccurate. You can allow them in iPhone Settings → Snaccurate → Notifications.");
       })
       .catch(fail("change the weekly reminder"));
   };

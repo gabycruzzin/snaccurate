@@ -9,6 +9,9 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(LabelReaderPlugin())
         bridge?.registerPluginInstance(AppearancePlugin())
+        // Behind the page: cream or cocoa to match light or dark, so opening the app never flashes the other one.
+        webView?.backgroundColor = UIColor(named: "Background")
+        webView?.scrollView.backgroundColor = UIColor(named: "Background")
     }
 }
 

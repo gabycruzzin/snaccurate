@@ -38,7 +38,7 @@ export default function WeeklyReport({ today, goals, targetsOn, onClose }: Props
         {report && (
           <>
             <div className="report-hero">
-              <Ring />
+              <Cookie />
               <div>
                 <h2>{report.headline}</h2>
                 <p className="note">{shortDate(report.from)} – {shortDate(report.to)}</p>
@@ -88,18 +88,22 @@ export default function WeeklyReport({ today, goals, targetsOn, onClose }: Props
   );
 }
 
-// The Xochiwell ring, as on the app icon: an apricot-to-honey arc.
-function Ring() {
+// The Snaccurate cookie, as on the app icon: a bite taken out and a check mark on it.
+function Cookie() {
   return (
-    <svg className="report-ring" viewBox="0 0 56 56" aria-hidden="true">
+    <svg className="report-cookie" viewBox="16 18 68 68" aria-hidden="true">
       <defs>
-        <linearGradient id="report-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--acc)" /><stop offset="1" stopColor="var(--acc2)" />
+        <linearGradient id="cookie" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#e08a66" /><stop offset="1" stopColor="#f4c78f" />
         </linearGradient>
+        <mask id="cookie-bite">
+          <rect width="100" height="100" fill="#fff" />
+          <circle cx="76" cy="25" r="13" /><circle cx="87" cy="42" r="10" /><circle cx="60" cy="14" r="8" />
+        </mask>
       </defs>
-      <circle cx="28" cy="28" r="22" fill="none" stroke="var(--track)" strokeWidth="7" />
-      <circle cx="28" cy="28" r="22" fill="none" stroke="url(#report-ring)" strokeWidth="7" strokeLinecap="round"
-        strokeDasharray="98 140" transform="rotate(-90 28 28)" />
+      <circle cx="50" cy="52" r="33" fill="url(#cookie)" mask="url(#cookie-bite)" />
+      <path d="M35 53 46 64 66 43" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <g fill="#8a4a2c"><circle cx="32" cy="37" r="3.4" /><circle cx="47" cy="31" r="2.8" /><circle cx="36" cy="73" r="3" /><circle cx="63" cy="72" r="3.4" /></g>
     </svg>
   );
 }

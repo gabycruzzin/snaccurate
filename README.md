@@ -1,6 +1,7 @@
-# Xochiwell
+# Snaccurate
 
-*Xochi* (SO-chee) comes from the Nahuatl *xōchitl*, "flower". Xochiwell is about blooming and feeling well.
+Snack + accurate: a friendly food and macro diary. It used to be called Xochiwell, and the bundle ID (`com.gabycruz.xochiwell`),
+the `xochiwell://` link and saved-setting keys keep that name so existing installs and email links go on working.
 
 A small calorie and macro tracker with no ads, no paywall and no guilt trips. React + TypeScript + Vite.
 
@@ -31,8 +32,8 @@ Then pick a simulator or your iPhone in Xcode and press Run. Repeat the first tw
 1. Raise the build number (`CURRENT_PROJECT_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`, or in Xcode under App → General → Build). Every upload needs a higher one.
 2. From `ios/App`:
 ```
-xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build-release/Xochiwell.xcarchive -allowProvisioningUpdates archive
-xcodebuild -exportArchive -archivePath build-release/Xochiwell.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build-release/export -allowProvisioningUpdates
+xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build-release/Snaccurate.xcarchive -allowProvisioningUpdates archive
+xcodebuild -exportArchive -archivePath build-release/Snaccurate.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build-release/export -allowProvisioningUpdates
 ```
 Or in Xcode: Product → Archive, then Distribute App → App Store Connect. The build shows up under TestFlight in App Store Connect after Apple processes it.
 

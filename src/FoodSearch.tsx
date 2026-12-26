@@ -139,7 +139,7 @@ export default function FoodSearch({
       const err = e as { code?: string; message?: string };
       if (err.code === "OS-PLUG-BARC-0006") return; // closed the scanner
       setStatus(err.code === "OS-PLUG-BARC-0007"
-        ? "Xochiwell needs camera access to scan. Turn it on in Settings → Xochiwell → Camera."
+        ? "Snaccurate needs camera access to scan. Turn it on in Settings → Snaccurate → Camera."
         : "Couldn't scan that. Try again, or search by name.");
       return;
     }
