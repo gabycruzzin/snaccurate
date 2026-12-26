@@ -174,6 +174,7 @@ export default function Setup({ start, profile, customServings, onCustomServing,
       )}
       <h2>your starting point</h2>
       <p className="lede">A modest suggestion to start with. Adjust anything now or as you go, or skip numbers and just track.</p>
+      <p className="note">This is a general estimate, not medical advice.</p>
       {suggestion.notes.map((n) => <p key={n} className="note">{n}</p>)}
       <div className="goals">
         {labels.map(([k, label, unit]) => (

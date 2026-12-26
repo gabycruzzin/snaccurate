@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Macros } from "./api";
 import type { Profile } from "./db";
+import Privacy from "./Privacy";
 import Sheet from "./Sheet";
 import { applyAppearance, loadAppearance, type Appearance } from "./appearance";
 
@@ -30,6 +31,7 @@ const GOALS: [keyof Macros, string, string][] = [["kcal", "Calories", "kcal"], [
 export default function Settings(p: Props) {
   const [confirm, setConfirm] = useState<"account" | "weights" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
   const [look, setLook] = useState<Appearance>(loadAppearance);
   const chooseLook = (mode: Appearance) => { setLook(mode); applyAppearance(mode); };
   const run = (action: () => Promise<void>) => {
@@ -38,6 +40,7 @@ export default function Settings(p: Props) {
   };
 
   return (
+    <>
     <Sheet title="settings" onClose={p.onClose} className="settings">
       <section className="settings-group">
         <h3>your goals</h3>
@@ -143,6 +146,15 @@ export default function Settings(p: Props) {
           </div>
         )}
       </section>
+
+      <section className="settings-group about">
+        <h3>about</h3>
+        <p className="note">Snaccurate is a food diary, not medical advice. Suggested goals are general starting points. Talk to a doctor or dietitian before big changes to how you eat, or if you have a health condition, are pregnant, or have had an eating disorder.</p>
+        <p className="note">Packaged food data comes from <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">Open Database License</a>. Everyday foods come from the USDA's <a href="https://fdc.nal.usda.gov" target="_blank" rel="noreferrer">FoodData Central</a>. Numbers can have mistakes, so check the label when it matters.</p>
+        <div className="settings-links"><button className="link" onClick={() => setPrivacy(true)}>privacy policy</button></div>
+      </section>
     </Sheet>
+    {privacy && <Privacy onClose={() => setPrivacy(false)} />}
+    </>
   );
 }

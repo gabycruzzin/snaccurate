@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "./db";
 import PasswordInput from "./PasswordInput";
+import Privacy from "./Privacy";
 
 // Where the "confirm your email" and "reset your password" links land: the iOS app itself, or this site in a browser. Both must be listed
 // under Supabase → Authentication → URL Configuration → Redirect URLs.
@@ -12,6 +13,7 @@ export default function SignIn({ notice = "" }: { notice?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
   const [message, setMessage] = useState("");
   const [unconfirmed, setUnconfirmed] = useState(false);
 
@@ -88,6 +90,8 @@ export default function SignIn({ notice = "" }: { notice?: string }) {
           {mode === "in" ? "New here? Create an account" : mode === "up" ? "Already have an account? Sign in" : "Back to sign in"}
         </button>
       </div>
+      {mode === "up" && <p className="note auth-privacy">See how your information is used in the <button type="button" className="link" onClick={() => setPrivacy(true)}>privacy policy</button>.</p>}
+      {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </section>
   );
 }
