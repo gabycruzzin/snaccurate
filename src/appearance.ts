@@ -4,7 +4,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 // Remembered on this device. In the iOS app it's also set natively (AppearancePlugin in LabelReader.swift),
 // which switches the status bar, pickers and menus along with the page.
 export type Appearance = "system" | "light" | "dark";
-const KEY = "xochiwell-appearance";
+const KEY = "snaccurate-appearance";
 const Native = registerPlugin<{ set(o: { mode: Appearance }): Promise<void> }>("Appearance");
 
 export function loadAppearance(): Appearance {

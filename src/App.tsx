@@ -13,7 +13,7 @@ import Settings from "./Settings";
 import WeightLog from "./WeightLog";
 import YourFoods from "./YourFoods";
 
-const COLLAPSED_KEY = "xochiwell-collapsed-meals";
+const COLLAPSED_KEY = "snaccurate-collapsed-meals";
 import { canNotify, onWeeklyReminderTap, setWeeklyReminder, weeklyReminderOn } from "./notify";
 import { amountText, MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
 import Setup, { type SetupStep } from "./Setup";

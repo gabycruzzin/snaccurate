@@ -1,7 +1,7 @@
 # Snaccurate
 
-Snack + accurate: a friendly food and macro diary. It used to be called Xochiwell, and the bundle ID (`com.gabycruz.xochiwell`),
-the `xochiwell://` link and saved-setting keys keep that name so existing installs and email links go on working.
+Snack + accurate: a friendly food and macro diary. It used to be called Xochiwell, and the bundle ID (`com.gabycruz.xochiwell`)
+and the `xochiwell://` link keep that name so existing installs and email links go on working.
 
 A small calorie and macro tracker with no ads, no paywall and no guilt trips. React + TypeScript + Vite.
 

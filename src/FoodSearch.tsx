@@ -16,7 +16,7 @@ const roundToStep = (n: number) => Math.max(SERVING_STEP, Math.round(n / SERVING
 // How you enter an amount: in servings, in the food's own unit (g or ml), or in ounces (fl oz for drinks).
 type Mode = "serving" | "base" | "oz";
 const STEP: Record<Mode, number> = { serving: SERVING_STEP, base: 10, oz: 0.5 };
-const MODE_KEY = "xochiwell-amount-unit";
+const MODE_KEY = "snaccurate-amount-unit";
 const loadMode = (): Mode => {
   try { const m = localStorage.getItem(MODE_KEY); return m === "base" || m === "oz" ? m : "serving"; } catch { return "serving"; }
 };
