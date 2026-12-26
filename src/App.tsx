@@ -15,7 +15,7 @@ import Wordmark from "./Wordmark";
 import YourFoods from "./YourFoods";
 
 const COLLAPSED_KEY = "snaccurate-collapsed-meals";
-import { canNotify, onWeeklyReminderTap, setWeeklyReminder, weeklyReminderOn } from "./notify";
+import { canNotify, onWeeklyReminderTap, refreshWeeklyReminder, setWeeklyReminder, weeklyReminderOn } from "./notify";
 import { amountText, MEALS, MacroText, servingLabel, sumMacros } from "./FoodSearch";
 import Setup, { type SetupStep } from "./Setup";
 import SignIn from "./SignIn";
@@ -160,6 +160,7 @@ function Tracker({ session }: { session: Session }) {
   };
   const openReport = () => { markReportSeen(); setShowReport(true); };
   useEffect(() => onWeeklyReminderTap(() => setShowReport(true)), []);
+  useEffect(() => { refreshWeeklyReminder().catch(() => { /* tried again next time the app opens */ }); }, []);
   const toggleWeekly = (on: boolean) => {
     setWeeklyReminder(on)
       .then((ok) => {
