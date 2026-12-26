@@ -38,7 +38,8 @@ xcodebuild -exportArchive -archivePath build-release/Snaccurate.xcarchive -expor
 Or in Xcode: Product → Archive, then Distribute App → App Store Connect. The build shows up under TestFlight in App Store Connect after Apple processes it.
 
 ## How it works
-- Food data comes from [Open Food Facts](https://world.openfoodfacts.org) (free, no key). See `src/api.ts`.
+- Everyday foods (an egg, a banana, cooked rice) come from the USDA's free [FoodData Central](https://fdc.nal.usda.gov) survey foods, built into the app. To update the list, see `scripts/build-basics.mjs`.
+- Packaged food data comes from [Open Food Facts](https://world.openfoodfacts.org) (free, no key). See `src/api.ts`.
 - In the iOS app, **scan** next to the search box opens the camera ([@capacitor/barcode-scanner](https://capacitorjs.com/docs/apis/barcode-scanner))
   and looks the barcode up in Open Food Facts (`lookupBarcode` in `src/api.ts`). The camera prompt's text is `NSCameraUsageDescription` in `ios/App/App/Info.plist`.
   The dev server proxies its API (see `vite.config.ts`); a hosted build needs the same proxy.

@@ -7,6 +7,8 @@ export type Serving = { amount: number; unit: string; label: string; count?: boo
 // recent: a food rebuilt from your own diary rather than from the food database; custom: one you added yourself.
 export type Food = {
   id: string; name: string; brand?: string; per100g: Macros; serving?: Serving; recent?: boolean;
+  basic?: boolean; // an everyday food from the USDA list (basics.ts), not a packaged product
+  measures?: Serving[]; // other serving sizes to choose from, e.g. 1 egg or 1 cup; the first is `serving`
   // A food you added yourself, with the numbers for one serving as you entered them (so it can be edited).
   custom?: CustomFoodValues;
 };
@@ -37,13 +39,22 @@ const HEADERS: HeadersInit | undefined = native ? { "User-Agent": "snaccurate/0.
 
 const num = (v: unknown) => Math.round((typeof v === "number" ? v : Number(v) || 0) * 10) / 10;
 
+// Open Food Facts writes some brands with a language code and as web addresses do: "xx:food-lion", "xx:ben-s-original".
+export function tidyBrand(raw?: string): string | undefined {
+  const brand = raw?.replace(/^[a-z]{2,3}:/, "").trim();
+  if (!brand || /^(unknown|none|no brand|n\/a)$/i.test(brand)) return undefined;
+  if (brand !== brand.toLowerCase()) return brand; // already written properly, e.g. "Good & Gather"
+  if (/^[a-z](-[a-z])+$/.test(brand)) return brand.toUpperCase(); // H-E-B
+  return brand.replace(/-s(?=-|$)/g, "'s").replace(/-/g, " ").replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase());
+}
+
 // Products without a name or calories can't be logged, so they're left out.
 function toFood(p: OFFProduct): Food | null {
   if (!p.product_name || p.nutriments?.["energy-kcal_100g"] == null) return null;
   return {
     id: p.code ?? p.product_name,
     name: p.product_name,
-    brand: Array.isArray(p.brands) ? p.brands[0] : p.brands?.split(",")[0],
+    brand: tidyBrand(Array.isArray(p.brands) ? p.brands[0] : p.brands?.split(",")[0]),
     per100g: {
       kcal: num(p.nutriments["energy-kcal_100g"]),
       protein: num(p.nutriments["proteins_100g"]),
@@ -82,8 +93,8 @@ export async function lookupBarcode(code: string, signal?: AbortSignal): Promise
 
 // Open Food Facts is crowd-sourced, so the same food can appear many times with very different numbers (turkey
 // bacon ranges from 30 to 233 kcal per 100 g). Results are re-ranked so the likely-right ones come first.
-const words = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) ?? [];
-const sameWord = (a: string, b: string) => a === b || a === `${b}s` || b === `${a}s` || a === `${b}es` || b === `${a}es`;
+export const words = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) ?? [];
+export const sameWord = (a: string, b: string) => a === b || a === `${b}s` || b === `${a}s` || a === `${b}es` || b === `${a}es`;
 export const matchesQuery = (name: string, query: string) => {
   const n = words(name);
   return words(query).every((w) => n.some((x) => sameWord(x, w) || x.startsWith(w)));
@@ -116,14 +127,28 @@ function score(p: OFFProduct, f: Food, query: string): number {
   return s;
 }
 
+// Some products have a plain name but are something else: chocolate eggs called just "Eggs", banana chips called "Banana".
+// Among products named exactly what you typed, the ones whose calories few of the others share are marked down.
+function oddOnesOut(hits: OFFProduct[], query: string): Set<OFFProduct> {
+  const q = words(query);
+  const same = hits.flatMap((p) => {
+    const f = toFood(p), name = words(f?.name ?? "");
+    return f && f.per100g.kcal > 0 && name.length === q.length && q.every((w) => name.some((x) => sameWord(x, w))) ? [{ p, kcal: f.per100g.kcal }] : [];
+  });
+  if (same.length < 6) return new Set(); // too few to say what's usual
+  const alike = (a: number, b: number) => Math.abs(a - b) <= 0.3 * Math.max(a, b);
+  return new Set(same.filter((x) => same.filter((y) => alike(x.kcal, y.kcal)).length < 0.2 * same.length).map((x) => x.p));
+}
+
 export function rankFoods(hits: OFFProduct[], query: string, limit = 20): Food[] {
   const scored: { f: Food; s: number }[] = [];
+  const odd = oddOnesOut(hits, query);
   for (const p of hits) {
     const f = toFood(p);
     if (!f) continue;
     const { kcal, protein, carbs, fat } = f.per100g;
     if (kcal > 900 || protein + carbs + fat > 102) continue; // impossible per 100 g
-    scored.push({ f, s: score(p, f, query) });
+    scored.push({ f, s: score(p, f, query) - (odd.has(p) ? 5 : 0) });
   }
   scored.sort((a, b) => b.s - a.s);
   // The same product is often entered several times; keep the best-scored copy.

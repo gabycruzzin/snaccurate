@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { lookupBarcode, matchesQuery, PER_OZ, searchFoods, type Food, type Macros, type Serving } from "./api";
+import { searchBasics } from "./basics";
 import { deleteCustomFood, loadCustomFoods, loadRecentFoods, recentFromEntry, type NewEntry } from "./db";
 import FoodForm from "./FoodForm";
 import type { LabelValues } from "./labelParse";
@@ -107,9 +108,21 @@ export default function FoodSearch({
   const mine = [...customs, ...recents.filter((f) => !customNames.has(f.name.trim().toLowerCase()))];
   // The ones whose names match what you've typed so far.
   const recentMatches = query.trim() ? mine.filter((f) => matchesQuery(f.name, query)) : mine;
-  // Before you type, a few recent foods with "show all"; while you type, up to 8 matches.
+  // Everyday foods matching what's typed so far, shown right away (no search needed, and it works offline).
+  const [basics, setBasics] = useState<Food[]>([]);
+  useEffect(() => {
+    let current = true;
+    const q = query.trim();
+    (q.length < 2 ? Promise.resolve([]) : searchBasics(q, 6)).then((f) => current && setBasics(f)).catch(() => {});
+    return () => { current = false; };
+  }, [query]);
+  const notMine = (list: Food[], mineShown: Food[]) => {
+    const names = new Set(mineShown.map((f) => f.name.trim().toLowerCase()));
+    return list.filter((f) => !names.has(f.name.trim().toLowerCase()));
+  };
+  // Before you type, a few recent foods with "show all"; while you type, matches from yours and the everyday foods.
   const [allRecent, setAllRecent] = useState(false);
-  const recentShown = query.trim() ? recentMatches.slice(0, 8) : allRecent ? recentMatches : recentMatches.slice(0, RECENT_SHORT);
+  const recentShown = query.trim() ? [...recentMatches.slice(0, 4), ...notMine(basics, recentMatches.slice(0, 4))] : allRecent ? recentMatches : recentMatches.slice(0, RECENT_SHORT);
   // The add-your-own-food form, with what a label photo showed if it came from one, or one of your foods to edit.
   const [creating, setCreating] = useState<{ scanned?: LabelValues; editing?: Food } | null>(null);
   // Your food waiting for "yes, delete it", and whether that's in progress.
@@ -126,16 +139,22 @@ export default function FoodSearch({
     (document.activeElement as HTMLElement | null)?.blur(); // close the phone keyboard so the results are visible
     searchCtrl.current?.abort();
     const ctrl = (searchCtrl.current = new AbortController());
-    setStatus("Searching…");
     setSelected(null);
+    // Yours first (you know they're right), then everyday foods, then packaged products once they arrive.
+    const yours = mine.filter((f) => matchesQuery(f.name, q)).slice(0, 3);
+    const plain = notMine(await searchBasics(q, 6).catch(() => []), yours);
+    if (ctrl.signal.aborted) return;
+    const first = [...yours, ...plain];
+    setResults(first);
+    setStatus(first.length ? "Looking up brands…" : "Searching…");
     try {
       const foods = await searchFoods(q, ctrl.signal);
       if (ctrl.signal.aborted) return; // a newer search started (the app's native networking ignores aborts)
-      const yours = mine.filter((f) => matchesQuery(f.name, q)).slice(0, 3); // yours first: you know they're right
-      setResults([...yours, ...foods]);
-      setStatus(foods.length ? "" : "No foods found. Try a simpler name.");
+      setResults([...first, ...foods]);
+      setStatus(first.length || foods.length ? "" : "No foods found. Try a simpler name.");
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setStatus("Search failed. Check your connection and try again.");
+      if (ctrl.signal.aborted || (e as Error).name === "AbortError") return;
+      setStatus(first.length ? "Couldn't load packaged brands. Check your connection to see those too." : "Search failed. Check your connection and try again.");
     }
   };
 
@@ -219,6 +238,15 @@ export default function FoodSearch({
     setDeleting(false);
   };
 
+  // Everyday foods come with a few sizes (1 egg, 1 cup); this is the one picked for each.
+  const [measure, setMeasure] = useState<Record<string, number>>({});
+  const servingFor = (f: Food): Serving => f.measures?.[measure[f.id] ?? 0] ?? servingOf(f, customServings);
+  const pickMeasure = (f: Food, i: number) => {
+    const s = f.measures![i];
+    setMeasure((m) => ({ ...m, [f.id]: i }));
+    setQty(fromBase(s.amount, modeFor(s), s));
+  };
+
   // Ounces only make sense for foods measured in g or ml; anything else is entered in servings.
   const modeFor = (s: Serving): Mode => (prefMode === "serving" || PER_OZ[s.unit] ? prefMode : "serving");
   const unitLabel = (mode: Mode, s: Serving, n: number) =>
@@ -229,7 +257,7 @@ export default function FoodSearch({
     mode === "serving" ? Math.max(SERVING_STEP, Math.round(b / s.amount / SERVING_STEP) * SERVING_STEP) : mode === "base" ? Math.max(1, Math.round(b)) : Math.max(0.1, round1(b / PER_OZ[s.unit]));
 
   const open = (f: Food) => {
-    const s = servingOf(f, customServings);
+    const s = servingFor(f);
     setSelected(f.id);
     setConfirmDelete(null);
     setQty(fromBase(s.amount, modeFor(s), s)); // starts at one serving, in whichever unit you last used
@@ -242,7 +270,7 @@ export default function FoodSearch({
   };
 
   const add = (f: Food) => {
-    const s = servingOf(f, customServings);
+    const s = servingFor(f);
     const mode = modeFor(s);
     const base = toBase(qty, mode, s);
     // Servings keep the serving count; g/ml and oz entries are logged in the unit you typed, e.g. "3 oz";
@@ -277,15 +305,15 @@ export default function FoodSearch({
         <FoodForm key={creating.editing?.id ?? "new"} name={query.trim()} scanned={creating.scanned} editing={creating.editing}
           onSaved={saved} onCancel={() => setCreating(null)} />
       ) : (<>
-      {!results.length && recentMatches.length > 0 && (
+      {!results.length && recentShown.length > 0 && (
         <div className="list-head recent-head">
-          <h3>your recent foods</h3>
+          <h3>{query.trim() ? "suggestions" : "your recent foods"}</h3>
           {!query.trim() && <ShowAll count={recentMatches.length} short={RECENT_SHORT} all={allRecent} onToggle={() => setAllRecent(!allRecent)} what="recent foods" />}
         </div>
       )}
       <ul className="results">
         {(results.length ? results : recentShown).map((f) => {
-          const s = servingOf(f, customServings);
+          const s = servingFor(f);
           const per = scale(f.per100g, s.amount);
           const isOpen = selected === f.id;
           const mode = modeFor(s);
@@ -294,12 +322,18 @@ export default function FoodSearch({
           return (
             <li key={f.id} className={isOpen ? "open" : ""}>
               <button type="button" className="result" onClick={() => toggle(f)} aria-expanded={isOpen}>
-                <span className="result-name"><b>{f.name}</b>{f.recent || f.custom ? <small className="recent-tag">{f.custom ? "your food" : "you've logged this"}</small> : f.brand && <small>{f.brand}</small>}</span>
+                <span className="result-name"><b>{f.name}</b>{f.recent || f.custom ? <small className="recent-tag">{f.custom ? "your food" : "you've logged this"}</small> : f.basic ? <small>everyday food</small> : f.brand && <small>{f.brand}</small>}</span>
                 <span className="result-kcal">{per.kcal} kcal</span>
               </button>
               {isOpen && (
                 <div className="result-detail">
-                  {f.serving ? (
+                  {f.measures ? (
+                    <label className="measure">1 serving =
+                      <select value={measure[f.id] ?? 0} onChange={(e) => pickMeasure(f, Number(e.target.value))} aria-label={`Serving size for ${f.name}`}>
+                        {f.measures.map((m, i) => <option key={m.label} value={i}>{m.label}</option>)}
+                      </select>
+                    </label>
+                  ) : f.serving ? (
                     <small className="serving">1 serving = {s.label}</small>
                   ) : (
                     <small className="serving">

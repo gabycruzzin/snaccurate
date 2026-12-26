@@ -311,3 +311,5 @@ button.entry, button.entry:hover:not(:disabled) { flex:1; min-width:0; min-heigh
 .edit-name { font-weight:600; font-size:1.05rem; } .edit-card .note { margin:0; font-size:.85rem; } .edit-card .error { color:var(--error); }
 .edit-amount { gap:12px; } .edit-meal { display:flex; justify-content:space-between; align-items:center; color:var(--mute); }
 .edit-total { margin:0; font-weight:500; } .edit-save { width:100%; } button.edit-remove { justify-self:center; color:var(--error); }
+/* Serving sizes for an everyday food: 1 egg, 1 cup... */
+.measure { display:flex; align-items:center; gap:8px; font-size:.88rem; color:var(--acct); white-space:nowrap; } .measure select { flex:1; min-width:0; min-height:38px; padding:6px 10px; font-size:16px; text-overflow:ellipsis; }
