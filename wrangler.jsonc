@@ -1,0 +1,10 @@
+{
+  // Publishes the website in site/ to snaccurate.com on Cloudflare: npx wrangler@4 deploy
+  // Only the files in site/ are uploaded, never the app or its settings.
+  "name": "snaccurate-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" },
+  "routes": [{ "pattern": "snaccurate.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
