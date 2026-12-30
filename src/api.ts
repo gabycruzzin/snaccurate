@@ -168,17 +168,21 @@ export function rankFoods(hits: OFFProduct[], query: string, limit = 20): Food[]
   return out;
 }
 
+// "~1" lets a word be one letter off ("chik" finds Chick, "starbuks" Starbucks). Short words and numbers have to match.
+const nearly = (w: string) => (/^[a-z]{4,}$/.test(w) ? `${w}~1` : w);
+
 // The search only looks at product names, so "galbani string cheese" misses a product named "String Cheese" with the brand
 // Galbani. This asks for the same words with the first or last few taken as the brand. Brands have to match exactly, and are
 // stored either like a web address ("xx:trader-joe-s") or as written ("xx:Trader Joe's"). Null if there's nothing to split.
-export function brandQuery(query: string): string | null {
+export function brandQuery(query: string, typos = false): string | null {
   const typed = query.replace(/[\u2018\u2019]/g, "'").replace(/[^\p{L}\p{N}\s'&.-]/gu, " ").trim().split(/\s+/);
   if (typed.length < 2 || typed.length > 6) return null;
   const either = (nameWords: string[], brandWords: string[]) => {
     const name = words(nameWords.join(" ")), slug = words(brandWords.join(" ")).join("-");
     if (!name.length || !slug) return [];
     const brands = [slug, slug.replace(/([a-z]{2,})s$/, "$1-s"), brandWords.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")];
-    return [`(${name.join(" AND ")} AND (${[...new Set(brands)].map((b) => `brands:"xx:${b}"`).join(" OR ")}))`];
+    const names = typos ? name.map(nearly) : name;
+    return [`(${names.join(" AND ")} AND (${[...new Set(brands)].map((b) => `brands:"xx:${b}"${typos && slug.length > 3 ? "~1" : ""}`).join(" OR ")}))`];
   };
   const parts: string[] = [];
   for (let i = 1; i < typed.length; i++) parts.push(...either(typed.slice(i), typed.slice(0, i)), ...either(typed.slice(0, i), typed.slice(i)));
@@ -203,7 +207,12 @@ export async function searchFoods(query: string, signal?: AbortSignal): Promise<
     searchProducts(query.replace(/["()[\]{}:\\/^~*?!+|<>=]/g, " ").trim() || query, signal), // these mean something to the search, and can make it fail
     byBrand ? searchProducts(byBrand, signal).catch(() => []) : [], // an extra, so the search still works without it
   ]);
-  const foods = rankFoods([...named, ...branded], query);
+  let foods = rankFoods([...named, ...branded], query);
+  if (!foods.length) {
+    // Nothing at all: try again allowing a small typo in each word, in the name or the brand.
+    const close = words(query).map(nearly).join(" AND "), closeBrand = brandQuery(query, true);
+    if (close.includes("~")) foods = rankFoods(await searchProducts(closeBrand ? `(${close}) OR ${closeBrand}` : close, signal).catch(() => []), query);
+  }
   const servings = await fetchServings(foods.map((f) => f.id), signal);
   return foods.map((f) => ({ ...f, serving: servings.get(f.id) }));
 }
