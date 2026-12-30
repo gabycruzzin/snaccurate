@@ -40,6 +40,18 @@ const servingOf = (f: Food, custom: Record<string, number>): Serving => {
   return { amount, unit: "g", label: `${amount} g` };
 };
 
+// The serving size as one short line for the results list, so calories can be compared at a glance: "5 pieces (142 g)".
+// Labels are typed in by many people, so "1 5 PIECES (142g)", "170.0g" and "1 portion (212 g)" are tidied up.
+export function sizeText(f: Food, s: Serving): string {
+  if (s.count) return s.unit === "serving" ? "1 item" : s.label;
+  if (!f.serving && !f.measures && s.amount === 100) return "per 100 g";
+  let t = s.label.replace(/(\d+)\.0+(?!\d)/g, "$1").replace(/(\d)(g|ml|oz)\b/gi, "$1 $2").replace(/\s+/g, " ").trim();
+  if (t === t.toUpperCase()) t = t.toLowerCase();
+  t = t.replace(/[A-Z]{3,}/g, (w) => w.toLowerCase()).replace(/\b(G|ML|Ml|OZ|Oz)\b/g, (w) => w.toLowerCase());
+  t = t.replace(/^1 (?=\d)/, "").replace(/^(?:1 )?(?:serving|portion)s? \(([^()]+)\)$/i, "$1");
+  return /\d ?(g|ml)\b/i.test(t) ? t : `${t} (${s.amount} ${s.unit})`;
+}
+
 export const scale = (m: Macros, grams: number): Macros => ({
   kcal: Math.round((m.kcal * grams) / 100),
   protein: Math.round((m.protein * grams) / 10) / 10,
@@ -322,7 +334,9 @@ export default function FoodSearch({
           return (
             <li key={f.id} className={isOpen ? "open" : ""}>
               <button type="button" className="result" onClick={() => toggle(f)} aria-expanded={isOpen}>
-                <span className="result-name"><b>{f.name}</b>{f.recent || f.custom ? <small className="recent-tag">{f.custom ? "your food" : "you've logged this"}</small> : f.basic ? <small>everyday food</small> : f.brand && <small>{f.brand}</small>}</span>
+                <span className="result-name"><b>{f.name}</b>
+                  <small>{f.recent || f.custom ? <span className="recent-tag">{f.custom ? "your food" : "you've logged this"}</span> : f.basic ? "everyday food" : f.brand}{(f.recent || f.custom || f.basic || f.brand) && " · "}<span className="size">{sizeText(f, s)}</span></small>
+                </span>
                 <span className="result-kcal">{per.kcal} kcal</span>
               </button>
               {isOpen && (
