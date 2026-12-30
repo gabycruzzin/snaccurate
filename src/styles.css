@@ -96,7 +96,7 @@ button.link:hover:not(:disabled) { background:none; color:var(--accent-dark); te
 .password-field { position:relative; display:block; } .password-field input { width:100%; padding-right:64px; }
 .password-field .show-password { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:.82rem; padding:6px; }
 code { font-size:.9em; background:var(--track); padding:1px 5px; border-radius:4px; }
-.greeting { margin:6px 0 0; color:var(--mute); }
+.greeting { margin:6px 0 0; color:var(--mute); text-wrap:balance; }
 .goal-links { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:12px; } .goal-links .link { font-size:.85rem; }
 .offer { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
 /* Setup */

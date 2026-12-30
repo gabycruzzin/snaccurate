@@ -8,6 +8,7 @@ import AddSheet from "./AddSheet";
 import EntrySheet from "./EntrySheet";
 import CalorieCookie from "./CalorieCookie";
 import MacroSplit, { PARTS } from "./MacroSplit";
+import { greeting } from "./greeting";
 import WeeklyReport from "./WeeklyReport";
 import Settings from "./Settings";
 import WeightLog from "./WeightLog";
@@ -67,15 +68,16 @@ const GOALS_OFFER_AFTER = 3;
 
 const Title = () => <h1 aria-label="Snaccurate"><Wordmark /></h1>;
 
-// A short, friendly line for today. Never mentions missed days, and being above a target is framed as normal.
-function greeting(entries: Entry[], total: Macros, goals: Macros, targetsOn: boolean) {
-  const hour = new Date().getHours();
-  const hello = hour < 12 ? "Morning!" : hour < 18 ? "Hi there!" : "Evening!";
-  if (!entries.length) return `${hello} Log something whenever it suits you.`;
-  if (!targetsOn) return `Nice, ${entries.length} ${entries.length === 1 ? "thing" : "things"} logged today.`;
-  if (total.kcal > goals.kcal) return "You're a bit above today's target. Totally normal, it's the week that matters.";
-  if (goals.protein > 0) return `Nice going. You're at ${Math.round((total.protein / goals.protein) * 100)}% of your protein so far.`;
-  return "Nice going, keep it up.";
+// The hour, kept right when the app is opened again after a while in the background.
+function useHour() {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const update = () => setHour(new Date().getHours());
+    const timer = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", update); };
+  }, []);
+  return hour;
 }
 
 export default function App() {
@@ -150,6 +152,7 @@ function Tracker({ session }: { session: Session }) {
   const closeFoods = useCallback(() => setShowFoods(false), []);
   const [showReport, setShowReport] = useState(false);
   const closeReport = useCallback(() => setShowReport(false), []);
+  const hour = useHour();
   const [weeklyOn, setWeeklyOn] = useState(weeklyReminderOn);
   // On weekends a banner offers the new report until it's opened or dismissed, once per week (keyed by that Saturday).
   const reportWeek = (() => { const d = new Date().getDay(); return d === 6 ? today() : d === 0 ? shiftDay(today(), -1) : null; })();
@@ -343,7 +346,7 @@ function Tracker({ session }: { session: Session }) {
         </p>
       )}
       <div key={date} className={`day-content${slide ? ` from-${slide}` : ""}`}>
-      {date === today() && <p className="greeting">{greeting(entries, total, goals, targetsOn)}</p>}
+      {date === today() && <p className="greeting">{greeting(entries, total, goals, targetsOn, hour)}</p>}
 
       <section className="totals">
         <div className="kcal-hero">
