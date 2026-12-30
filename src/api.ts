@@ -108,11 +108,15 @@ const COUNTRIES: Record<string, string> = {
 const myCountry = `en:${COUNTRIES[(navigator.language.split("-")[1] ?? "US").toUpperCase()] ?? "united-states"}`;
 
 function score(p: OFFProduct, f: Food, query: string): number {
-  const q = words(query), name = words(f.name);
+  const name = words(f.name), brand = words(f.brand ?? "");
+  const inName = (w: string) => name.some((x) => sameWord(x, w) || x.startsWith(w));
+  // Words that are the brand ("galbani" in "galbani string cheese") count as found, and the rest should be the name.
+  const typed = words(query), rest = typed.filter((w) => inName(w) || !brand.some((x) => sameWord(x, w)));
+  const q = rest.length ? rest : typed;
   const { kcal, protein, carbs, fat } = f.per100g;
   let s = 0;
   // Name: all the words you typed, and not much else ("turkey bacon" over "turkey bacon cheddar wrap").
-  s += (3 * q.filter((w) => name.some((x) => sameWord(x, w) || x.startsWith(w))).length) / Math.max(1, q.length);
+  s += (3 * q.filter(inName).length) / Math.max(1, q.length);
   s -= Math.min(2, 0.4 * Math.max(0, name.length - q.length));
   if (name.length === q.length && q.every((w) => name.some((x) => sameWord(x, w)))) s += 2; // exactly what you typed
   if (p.countries_tags?.includes(myCountry)) s += 1.5;
@@ -164,17 +168,42 @@ export function rankFoods(hits: OFFProduct[], query: string, limit = 20): Food[]
   return out;
 }
 
+// The search only looks at product names, so "galbani string cheese" misses a product named "String Cheese" with the brand
+// Galbani. This asks for the same words with the first or last few taken as the brand. Brands have to match exactly, and are
+// stored either like a web address ("xx:trader-joe-s") or as written ("xx:Trader Joe's"). Null if there's nothing to split.
+export function brandQuery(query: string): string | null {
+  const typed = query.replace(/[\u2018\u2019]/g, "'").replace(/[^\p{L}\p{N}\s'&.-]/gu, " ").trim().split(/\s+/);
+  if (typed.length < 2 || typed.length > 6) return null;
+  const either = (nameWords: string[], brandWords: string[]) => {
+    const name = words(nameWords.join(" ")), slug = words(brandWords.join(" ")).join("-");
+    if (!name.length || !slug) return [];
+    const brands = [slug, slug.replace(/([a-z]{2,})s$/, "$1-s"), brandWords.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")];
+    return [`(${name.join(" AND ")} AND (${[...new Set(brands)].map((b) => `brands:"xx:${b}"`).join(" OR ")}))`];
+  };
+  const parts: string[] = [];
+  for (let i = 1; i < typed.length; i++) parts.push(...either(typed.slice(i), typed.slice(0, i)), ...either(typed.slice(0, i), typed.slice(i)));
+  return parts.length ? parts.join(" OR ") : null;
+}
+
 // Open Food Facts search API (free, no key). Fetches extra results so there's room to re-rank.
-export async function searchFoods(query: string, signal?: AbortSignal): Promise<Food[]> {
+async function searchProducts(q: string, signal?: AbortSignal): Promise<OFFProduct[]> {
   const params = new URLSearchParams({
-    q: query,
+    q,
     page_size: "50",
     fields: "code,product_name,brands,nutriments,countries_tags,completeness",
   });
   const res = await fetch(`${SEARCH_URL}?${params}`, { signal, headers: HEADERS });
   if (!res.ok) throw new Error(`Food search failed (${res.status})`);
-  const data = (await res.json()) as { hits?: OFFProduct[] };
-  const foods = rankFoods(data.hits ?? [], query);
+  return ((await res.json()) as { hits?: OFFProduct[] }).hits ?? [];
+}
+
+export async function searchFoods(query: string, signal?: AbortSignal): Promise<Food[]> {
+  const byBrand = brandQuery(query);
+  const [named, branded] = await Promise.all([
+    searchProducts(query.replace(/["()[\]{}:\\/^~*?!+|<>=]/g, " ").trim() || query, signal), // these mean something to the search, and can make it fail
+    byBrand ? searchProducts(byBrand, signal).catch(() => []) : [], // an extra, so the search still works without it
+  ]);
+  const foods = rankFoods([...named, ...branded], query);
   const servings = await fetchServings(foods.map((f) => f.id), signal);
   return foods.map((f) => ({ ...f, serving: servings.get(f.id) }));
 }
