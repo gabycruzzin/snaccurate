@@ -26,13 +26,12 @@ type OFFProduct = {
   completeness?: number; // 0–1, how much of the product page has been filled in
 };
 
-type OFFServing = { code: string; serving_size?: string; serving_quantity?: number | string; serving_quantity_unit?: string };
+type OFFServing = { code: string; quantity?: string; serving_size?: string; serving_quantity?: number | string; serving_quantity_unit?: string };
 
 // In the iOS app, requests go straight to Open Food Facts through native networking (see capacitor.config.ts);
 // in a browser they go through the dev server's proxy in vite.config.ts.
 const native = Capacitor.isNativePlatform();
 const SEARCH_URL = native ? "https://search.openfoodfacts.org/search" : "/api/off/search";
-const PRODUCTS_URL = native ? "https://world.openfoodfacts.org/api/v2/search" : "/api/products";
 const BARCODE_URL = native ? "https://world.openfoodfacts.org/api/v2/product" : "/api/barcode";
 // Open Food Facts asks apps to identify themselves; the proxy adds this header in the browser.
 const HEADERS: HeadersInit | undefined = native ? { "User-Agent": "snaccurate/0.1 (food log)" } : undefined;
@@ -64,9 +63,31 @@ function toFood(p: OFFProduct): Food | null {
   };
 }
 
+// Restaurant items in Open Food Facts mostly come from an old import that filled in "100 g" for the weight, with the numbers
+// for the whole item: a 45-calorie sauce packet is listed as 45 per 100 g. They're marked "1 serving(s)" and have made-up
+// barcodes longer than any real one. Their weight isn't known, so they're logged by the serving and never in g or oz.
+const AS_SOLD: Serving = { amount: 1, unit: "serving", label: "1 item as sold (no weight listed)", count: true };
+const isAsSold = (p: OFFServing) => /^1 serving\(s\)$/i.test(p.quantity?.trim() ?? "") && Number(p.serving_quantity) === 100;
+const madeUpCode = (code?: string) => (code?.length ?? 0) > 14;
+// Items from that import with a real weight are wrong another way: the calories for 100 g were saved as the whole item's (a
+// 249 g Whopper at 205 kcal). They can't be corrected reliably, so they're left out.
+const wrongNumbers = (p: OFFProduct & Partial<OFFServing>) => madeUpCode(p.code) && !isAsSold(p as OFFServing);
+// Adds the serving. For an item as sold, the listed numbers are for one serving, not for 100 of anything.
+function withServing(f: Food, serving?: Serving): Food {
+  if (!serving?.count) return { ...f, serving };
+  const { kcal, protein, carbs, fat } = f.per100g;
+  return { ...f, serving, per100g: { kcal: kcal * 100, protein: protein * 100, carbs: carbs * 100, fat: fat * 100 } };
+}
+// Numbers no food can have: per 100 g, or for one restaurant item (some were entered as 38,000 kcal).
+const impossible = ({ kcal, protein, carbs, fat }: Macros) => kcal > 900 || protein + carbs + fat > 102;
+const impossibleItem = ({ kcal, protein, carbs, fat }: Macros) => kcal > 3000 || protein + carbs + fat > 700;
+
 const toServing = (p: OFFServing): Serving | null => {
+  if (isAsSold(p)) return AS_SOLD;
   const amount = Math.round(Number(p.serving_quantity) || 0);
-  return amount > 0 ? { amount, unit: p.serving_quantity_unit || "g", label: p.serving_size || `${amount} g` } : null;
+  // Without a listed unit, "1 bottle (355 ml)" still says it's a drink.
+  const unit = p.serving_quantity_unit || (/\d\s*(ml|cl|fl\.?\s*oz)\b/i.test(p.serving_size ?? "") && !/\d\s*g\b/i.test(p.serving_size ?? "") ? "ml" : "g");
+  return amount > 0 ? { amount, unit, label: p.serving_size?.replace(/\d+\.\d{4,}/g, (n) => String(Math.round(Number(n) * 10) / 10)) || `${amount} ${unit}` } : null;
 };
 
 // What a barcode lookup found: the food, a product with no nutrition facts listed, or nothing.
@@ -75,7 +96,7 @@ export type BarcodeResult = { food: Food } | { missing: "nutrition" | "product" 
 // Looks up a scanned barcode (the number under it) in Open Food Facts. US labels print 12 digits (UPC-A)
 // where the database may store 13 (EAN-13, a leading 0), so both are tried.
 export async function lookupBarcode(code: string, signal?: AbortSignal): Promise<BarcodeResult> {
-  const fields = "code,product_name,brands,nutriments,serving_size,serving_quantity,serving_quantity_unit";
+  const fields = "code,product_name,brands,nutriments,quantity,serving_size,serving_quantity,serving_quantity_unit";
   const tries = code.length === 12 ? [code, `0${code}`] : [code];
   let named = false;
   for (const c of tries) {
@@ -86,7 +107,7 @@ export async function lookupBarcode(code: string, signal?: AbortSignal): Promise
     if (!data.product || data.status === 0) continue;
     const food = toFood({ ...data.product, code: data.product.code ?? c });
     if (!food) { named = true; continue; }
-    return { food: { ...food, serving: toServing(data.product) ?? undefined } };
+    return { food: withServing(food, toServing(data.product) ?? undefined) };
   }
   return { missing: named ? "nutrition" : "product" };
 }
@@ -150,8 +171,7 @@ export function rankFoods(hits: OFFProduct[], query: string, limit = 20): Food[]
   for (const p of hits) {
     const f = toFood(p);
     if (!f) continue;
-    const { kcal, protein, carbs, fat } = f.per100g;
-    if (kcal > 900 || protein + carbs + fat > 102) continue; // impossible per 100 g
+    if ((isAsSold(p as OFFServing) ? impossibleItem : impossible)(f.per100g)) continue;
     scored.push({ f, s: score(p, f, query) - (odd.has(p) ? 5 : 0) });
   }
   scored.sort((a, b) => b.s - a.s);
@@ -190,15 +210,16 @@ export function brandQuery(query: string, typos = false): string | null {
 }
 
 // Open Food Facts search API (free, no key). Fetches extra results so there's room to re-rank.
-async function searchProducts(q: string, signal?: AbortSignal): Promise<OFFProduct[]> {
+async function searchProducts(q: string, signal?: AbortSignal): Promise<(OFFProduct & Partial<OFFServing>)[]> {
   const params = new URLSearchParams({
     q,
     page_size: "50",
-    fields: "code,product_name,brands,nutriments,countries_tags,completeness",
+    fields: "code,product_name,brands,nutriments,countries_tags,completeness,quantity,serving_size,serving_quantity,serving_quantity_unit",
   });
   const res = await fetch(`${SEARCH_URL}?${params}`, { signal, headers: HEADERS });
   if (!res.ok) throw new Error(`Food search failed (${res.status})`);
-  return ((await res.json()) as { hits?: OFFProduct[] }).hits ?? [];
+  const { hits = [] } = (await res.json()) as { hits?: (OFFProduct & Partial<OFFServing>)[] };
+  return hits.filter((p) => !wrongNumbers(p));
 }
 
 export async function searchFoods(query: string, signal?: AbortSignal): Promise<Food[]> {
@@ -207,59 +228,17 @@ export async function searchFoods(query: string, signal?: AbortSignal): Promise<
     searchProducts(query.replace(/["()[\]{}:\\/^~*?!+|<>=]/g, " ").trim() || query, signal), // these mean something to the search, and can make it fail
     byBrand ? searchProducts(byBrand, signal).catch(() => []) : [], // an extra, so the search still works without it
   ]);
-  let foods = rankFoods([...named, ...branded], query);
+  let found = [...named, ...branded];
+  let foods = rankFoods(found, query);
   if (!foods.length) {
     // Nothing at all: try again allowing a small typo in each word, in the name or the brand.
     const close = words(query).map(nearly).join(" AND "), closeBrand = brandQuery(query, true);
-    if (close.includes("~")) foods = rankFoods(await searchProducts(closeBrand ? `(${close}) OR ${closeBrand}` : close, signal).catch(() => []), query);
-  }
-  const servings = await fetchServings(foods.map((f) => f.id), signal);
-  return foods.map((f) => ({ ...f, serving: servings.get(f.id) }));
-}
-
-// Serving sizes already looked up, by product code (null = product lists none), kept across visits.
-const SERVING_CACHE_KEY = "servingCache";
-const loadServingCache = (): Record<string, Serving | null> => {
-  try {
-    return JSON.parse(localStorage.getItem(SERVING_CACHE_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-};
-
-const wait = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Aborted", "AbortError")); });
-  });
-
-// The search index has no serving sizes, so look up the uncached ones in one request.
-// This API answers 503 now and then, so retry with a short pause; if it never works, foods fall back to 100 g.
-async function fetchServings(codes: string[], signal?: AbortSignal): Promise<Map<string, Serving>> {
-  const cache = loadServingCache();
-  const ids = codes.filter((c) => /^\d+$/.test(c) && !(c in cache));
-  if (ids.length) {
-    const params = new URLSearchParams({
-      code: ids.join(","),
-      fields: "code,serving_size,serving_quantity,serving_quantity_unit",
-      page_size: String(ids.length),
-    });
-    for (let attempt = 0; attempt < 4; attempt++) {
-      if (attempt) await wait(500 * attempt, signal);
-      try {
-        const res = await fetch(`${PRODUCTS_URL}?${params}`, { signal, headers: HEADERS });
-        if (!res.ok) continue;
-        const data = (await res.json()) as { products?: OFFServing[] };
-        for (const id of ids) cache[id] = null;
-        for (const p of data.products ?? []) cache[p.code] = toServing(p);
-        try { localStorage.setItem(SERVING_CACHE_KEY, JSON.stringify(cache)); } catch { /* storage full or blocked */ }
-        break;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") throw e;
-      }
+    if (close.includes("~")) {
+      found = await searchProducts(closeBrand ? `(${close}) OR ${closeBrand}` : close, signal).catch(() => []);
+      foods = rankFoods(found, query);
     }
   }
   const servings = new Map<string, Serving>();
-  for (const c of codes) if (cache[c]) servings.set(c, cache[c]!);
-  return servings;
+  for (const p of found) { const s = p.code && toServing(p as OFFServing); if (s) servings.set(p.code!, s); }
+  return foods.map((f) => withServing(f, servings.get(f.id)));
 }

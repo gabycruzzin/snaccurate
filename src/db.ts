@@ -111,7 +111,10 @@ export async function signInFromLink(url: string): Promise<"recovery" | "signed-
 export function recentFromEntry(e: Pick<Entry, "name" | "grams" | "unit" | "servings"> & Macros): Food | null {
   const base = e.unit === "oz" ? "g" : e.unit === "fl oz" ? "ml" : e.unit;
   const amount = Number(e.grams) * (base === e.unit ? 1 : PER_OZ[base]);
-  if (!(amount > 0) || !PER_OZ[base]) return null;
+  if (!(amount > 0)) return null;
+  // A restaurant item logged by the serving, with no weight. (Other counted foods are your own, listed separately.)
+  const asSold = base === "serving";
+  if (!asSold && !PER_OZ[base]) return null;
   const per = (v: number) => Math.round((Number(v) * 1000) / amount) / 10;
   const serving = Math.round(e.servings ? amount / Number(e.servings) : amount);
   return {
@@ -120,7 +123,7 @@ export function recentFromEntry(e: Pick<Entry, "name" | "grams" | "unit" | "serv
     recent: true,
     per100g: { kcal: Math.round((Number(e.kcal) * 100) / amount), protein: per(e.protein), carbs: per(e.carbs), fat: per(e.fat) },
     // One serving is the serving you logged, or the whole amount if you logged it by weight.
-    serving: { amount: serving, unit: base, label: e.servings || base === e.unit ? `${serving} ${base}` : `${e.grams} ${e.unit} (${serving} ${base})` },
+    serving: asSold ? { amount: 1, unit: base, label: "1 item as sold (no weight listed)", count: true } : { amount: serving, unit: base, label: e.servings || base === e.unit ? `${serving} ${base}` : `${e.grams} ${e.unit} (${serving} ${base})` },
   };
 }
 
